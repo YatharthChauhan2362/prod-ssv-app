@@ -15,8 +15,7 @@ Welcome to SSV Classes! This comprehensive guide will help you get the most out 
    - Standard (8, 9, 10, 11, or 12)
    - Password
 4. If you have a registration code, enter it to get free access
-5. Complete OTP verification
-6. You're all set!
+5. You're all set!
 
 ### Logging In
 1. Enter your **Student ID** or **Email**
@@ -27,15 +26,16 @@ Welcome to SSV Classes! This comprehensive guide will help you get the most out 
 ### Forgot Password?
 1. Tap **"Forgot Password?"** on the login screen
 2. Enter your Student ID or Email
-3. Check your email for an OTP
-4. Enter the OTP and set a new password
+3. Follow the instructions sent to your email to reset your password
 
 ---
 
 ## 🏠 Home Screen
 
 The Home screen is your main dashboard where you can:
-- **Quick Access**: Jump to Courses, Notes, Live Sessions, and Tests
+- **Quick Access**: Jump to Courses, Notes, Free Resources, and Reviews
+- **Latest Courses**: Browse recently added courses with a horizontal slider
+- **Reviews Section**: View student reviews and ratings
 - **View Notifications**: See updates about new courses, PDFs, and progress reports
 - **Access Profile**: Tap your name at the top to view/edit your profile
 - **Side Menu**: Tap the menu icon (☰) to access:
@@ -91,6 +91,11 @@ The Home screen is your main dashboard where you can:
 ### PDF Features
 - **Download**: Save PDFs for offline reading
 - **View Online**: Read directly in the app
+- **Zoom Controls**: 
+  - Use **+** and **-** buttons to zoom in/out
+  - Pinch to zoom with your fingers
+  - View current zoom level (percentage)
+  - Reset to 100% with the refresh button
 - **Standard Filtering**: Only see PDFs for your standard
 - **No Duplicates**: Duplicate PDFs are automatically filtered out
 
@@ -205,6 +210,74 @@ Common questions and answers are available in the Help & Support screen.
 
 ---
 
+## ⭐ Reviews & Ratings
+
+### Viewing Reviews
+1. From **Home** screen, tap **"Review"** in Quick Access section, OR
+2. Tap **"View All"** in the Reviews section on Home screen
+3. Browse all student reviews with ratings
+4. See detailed feedback from other students
+
+### Submitting a Review
+1. Open side menu (☰) from any screen
+2. Tap **"Review"**
+3. Rate your experience (1-5 stars)
+4. Write your review
+5. Submit to share your feedback
+
+### Review Features
+- **Star Ratings**: Rate from 1 to 5 stars
+- **Written Feedback**: Share detailed comments
+- **View All Reviews**: See what other students are saying
+- **Quick Access**: Access reviews directly from Home screen
+
+---
+
+## 🤖 AI Features
+
+### AI Tab
+The **AI** tab is located in the center of the bottom navigation bar, providing access to powerful AI-powered study tools.
+
+### SSV AI Chatbot
+1. Tap **"AI"** in the bottom navigation
+2. Select **"SSV AI Chatbot"**
+3. Ask questions about:
+   - Course concepts and explanations
+   - Study tips and strategies
+   - Homework help
+   - Video recommendations
+4. Get instant, personalized responses
+5. **Features**:
+   - Chat history saved automatically
+   - Copy bot messages to clipboard
+   - Edit and resend your messages
+   - Course suggestions based on your questions
+   - Markdown formatting for better readability
+
+### AI Study Plan Generator
+1. Tap **"AI"** in the bottom navigation
+2. Select **"AI Study Plan"**
+3. Enter your exam details:
+   - **Exam Type**: e.g., NEET, GUJCET, GHSEB
+   - **Exam Date**: Select from calendar
+   - **Additional Details**: Share your study preferences, weak areas, or goals (optional)
+4. Tap **"Generate Study Plan"**
+5. Receive a personalized study schedule including:
+   - Weekly breakdown
+   - Daily study routine
+   - Course recommendations
+   - Study tips
+   - Revision strategy
+
+### AI Features
+- **Personalized Plans**: Based on your exam date and progress
+- **Progress Integration**: Considers your completed videos and watch time
+- **Course Recommendations**: Suggests specific courses to prioritize
+- **Exam-Focused**: Tailored for NEET, GUJCET, and GHSEB preparation
+- **Save & Refresh**: Study plans are saved and can be regenerated
+
+---
+
 ## 🔴 Live Sessions
 
 ### Watching Live Streams
@@ -280,13 +353,16 @@ If you encounter any problems:
 ## 🎓 Features Summary
 
 ✅ **Course Management**: Browse, watch, and track progress  
-✅ **PDF Notes**: Access study materials offline  
+✅ **PDF Notes**: Access study materials offline with zoom controls  
+✅ **AI Features**: SSV AI Chatbot and AI Study Plan Generator  
+✅ **Reviews & Ratings**: View and submit reviews  
 ✅ **Progress Tracking**: Monitor your learning journey  
 ✅ **Downloads**: Save content for offline access  
 ✅ **Notifications**: Stay updated with new content  
 ✅ **Profile Management**: Keep your information updated  
 ✅ **Free Access**: Use registration codes for free access  
 ✅ **Secure**: Your data is protected  
+✅ **Fast Loading**: Instant content display with smart caching  
 
 ---
 
@@ -294,7 +370,7 @@ If you encounter any problems:
 
 ## 🚀 New Features & Performance Improvements
 
-### ⚡ Fast Loading (Latest Update)
+### ⚡ Fast Loading
 - **Instant Content Display**: All content (courses, PDFs, notifications) now loads instantly from cache
 - **Background Updates**: Fresh content updates automatically in the background
 - **Smart Caching**: Data is cached locally for offline access and faster loading
@@ -306,11 +382,46 @@ If you encounter any problems:
 - **Video Replay**: After a video ends, tap play to restart from the beginning
 - **Centered Controls**: Play/pause button is perfectly centered
 
+### 📄 PDF Viewer Enhancements
+- **Zoom Controls**: Zoom in/out with dedicated buttons or pinch gestures
+- **Zoom Level Display**: See current zoom percentage
+- **Reset Zoom**: Quickly return to 100% zoom
+- **Smooth Scrolling**: Enhanced PDF viewing experience
+
+### 🤖 AI-Powered Features
+- **SSV AI Chatbot**: Get instant help with concepts, questions, and study tips
+- **AI Study Plan**: Generate personalized study schedules based on exam dates
+- **Smart Recommendations**: AI suggests relevant courses based on your questions
+- **Context-Aware**: AI understands your standard, subjects, and progress
+
 ### 📱 Improved User Experience
 - **No Duplicates**: Duplicate PDFs are automatically filtered
 - **Standard Filtering**: Content is automatically filtered by your standard
 - **Clean Notifications**: Redesigned notification UI with white background
 - **Faster Navigation**: All screens load instantly
+- **Consistent Headers**: Unified header design across all screens
+- **Better Tab Navigation**: Improved bottom navigation with AI tab
+- **Reviews Integration**: Easy access to reviews from Home screen
+
+### 🎨 UI/UX Improvements
+- **Consistent Design**: All screens have matching header styles
+- **Better Navigation**: Improved tab highlighting and navigation flow
+- **Quick Access**: Enhanced Quick Access section on Home screen
+- **Reviews Display**: Beautiful reviews section with ratings
+
+---
+
+## 📱 Bottom Navigation
+
+The app features a modern bottom navigation bar with the following tabs:
+
+1. **Home** (Left): Main dashboard with quick access
+2. **Course** (Second): Browse and watch courses
+3. **AI** (Center): Access AI features (Chatbot & Study Plan)
+4. **Notes** (Fourth): View and download PDFs
+5. **WhatsApp** (Right): Join WhatsApp community
+
+The active tab is highlighted with a white circle and blue icon.
 
 ---
 

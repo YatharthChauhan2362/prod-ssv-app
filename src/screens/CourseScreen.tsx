@@ -293,7 +293,13 @@ export default function CourseScreen() {
 				const cached = await AsyncStorage.getItem(cacheKey);
 				if (cached) {
 					const cachedCourses: Course[] = JSON.parse(cached);
-					setAllCourses(cachedCourses);
+					// Sort by latest first (by updatedAt or createdAt)
+					const sortedCached = cachedCourses.sort((a, b) => {
+						const aTime = new Date(a.updatedAt || a.createdAt || 0).getTime();
+						const bTime = new Date(b.updatedAt || b.createdAt || 0).getTime();
+						return bTime - aTime; // Descending order (newest first)
+					});
+					setAllCourses(sortedCached);
 					setLoading(false);
 				} else {
 					setLoading(true);
@@ -311,11 +317,18 @@ export default function CourseScreen() {
 						const courses = await fetchCourses(userStandard);
 						console.log(`✅ Loaded ${courses.length} courses`);
 						
+						// Sort by latest first (by updatedAt or createdAt)
+						const sortedCourses = courses.sort((a, b) => {
+							const aTime = new Date(a.updatedAt || a.createdAt || 0).getTime();
+							const bTime = new Date(b.updatedAt || b.createdAt || 0).getTime();
+							return bTime - aTime; // Descending order (newest first)
+						});
+						
 						// Cache the fresh data
-						await AsyncStorage.setItem(cacheKey, JSON.stringify(courses));
+						await AsyncStorage.setItem(cacheKey, JSON.stringify(sortedCourses));
 						
 						// Update UI with fresh data
-						setAllCourses(courses || []);
+						setAllCourses(sortedCourses || []);
 					} catch (error) {
 						console.error('❌ Error loading courses:', error);
 						if (allCourses.length === 0) {
@@ -345,9 +358,16 @@ export default function CourseScreen() {
 			? allCourses 
 			: allCourses.filter(course => course.subject === selectedSubject);
 		
+		// Sort by latest first (by updatedAt or createdAt)
+		const sorted = filtered.sort((a, b) => {
+			const aTime = new Date(a.updatedAt || a.createdAt || 0).getTime();
+			const bTime = new Date(b.updatedAt || b.createdAt || 0).getTime();
+			return bTime - aTime; // Descending order (newest first)
+		});
+		
 		// Group by subject
 		const grouped: Record<string, Course[]> = {};
-		filtered.forEach(course => {
+		sorted.forEach(course => {
 			if (!grouped[course.subject]) {
 				grouped[course.subject] = [];
 			}
@@ -717,13 +737,12 @@ export default function CourseScreen() {
 												styles.sideMenuItem,
 												isActive && styles.sideMenuItemActive,
 											]}
-											onPressIn={() => setActiveMenuItem(item.id)}
-											onPressOut={() => setActiveMenuItem(null)}
 											onPress={() => {
 												setActiveMenuItem(null);
 												item.onPress();
 											}}
-											activeOpacity={1}
+											activeOpacity={0.7}
+											delayPressIn={0}
 										>
 											<Text style={[
 												styles.sideMenuItemText,
@@ -747,10 +766,9 @@ export default function CourseScreen() {
 									styles.sideMenuLogout,
 									activeMenuItem === 'logout' && styles.sideMenuLogoutActive,
 								]}
-								onPressIn={() => setActiveMenuItem('logout')}
-								onPressOut={() => setActiveMenuItem(null)}
 								onPress={handleLogout}
-								activeOpacity={1}
+								activeOpacity={0.7}
+								delayPressIn={0}
 							>
 								<Text style={styles.sideMenuLogoutText}>Logout</Text>
 							</TouchableOpacity>

@@ -1,0 +1,136 @@
+================================================================================
+                    PROFESSIONAL INVOICE
+================================================================================
+
+Invoice Number: INV-SSV-APP-2025-001
+Date: January 2025
+Project: Shree Siddhivinayak Classes - Mobile Application
+Client: [Client Name]
+Developer: [Your Company/Name]
+
+================================================================================
+                        PROJECT DESCRIPTION
+================================================================================
+
+Complete end-to-end mobile application development for Android and iOS platforms
+including all features, testing, and app store deployment.
+
+================================================================================
+                        DETAILED COST BREAKDOWN
+================================================================================
+
+1. PROJECT PLANNING & DESIGN                                    ₹54,000
+   - Requirement analysis and planning
+   - UI/UX design
+   - Technical architecture
+   - Project setup
+
+2. CORE APPLICATION DEVELOPMENT                                ₹474,000
+   - Frontend development (all screens)
+   - Backend development (APIs and database)
+   - Advanced features (caching, offline, security)
+
+3. PLATFORM-SPECIFIC DEVELOPMENT                                ₹72,000
+   - Android development and optimization
+   - iOS development and optimization
+
+4. TESTING & QUALITY ASSURANCE                                 ₹92,400
+   - Functional testing
+   - Bug fixing
+   - Performance and security testing
+   - Device testing
+
+5. APP STORE DEPLOYMENT                                         ₹37,500
+   - Google Play Store setup and submission (₹13,500)
+   - Apple App Store setup and submission (₹24,000)
+
+6. THIRD-PARTY SERVICES & TOOLS                                ₹28,000
+   - Supabase database (1 year)
+   - Google Cloud services
+   - Payment gateway setup
+   - Build services
+
+7. DOCUMENTATION & TRAINING                                     ₹25,200
+   - Technical documentation
+   - User guides
+   - Training session
+
+8. PROJECT MANAGEMENT & SUPPORT                                ₹62,400
+   - Project coordination
+   - Client communication
+   - 1 month post-launch support
+
+================================================================================
+                        COST SUMMARY
+================================================================================
+
+Subtotal (Before Tax):                                        ₹844,500
+GST (18%):                                                    ₹152,010
+-------------------------------------------------------------------------------
+TOTAL AMOUNT DUE:                                             ₹996,510
+================================================================================
+
+================================================================================
+                        PAYMENT TERMS
+================================================================================
+
+Payment Schedule:
+  • Advance Payment (30%):     ₹298,953  - Before project start
+  • Milestone 1 (30%):         ₹298,953  - After core development
+  • Milestone 2 (25%):         ₹249,128  - After testing completion
+  • Final Payment (15%):       ₹149,477  - After app store approval
+
+Payment Methods: Bank Transfer, UPI, or Cheque
+
+================================================================================
+                        DELIVERABLES
+================================================================================
+
+✅ Complete Android APK file
+✅ Complete iOS app file
+✅ Full source code access
+✅ Technical documentation
+✅ User guides and manuals
+✅ Admin panel access
+✅ App published on Google Play Store
+✅ App published on Apple App Store
+✅ 1 month free support after launch
+
+================================================================================
+                        PROJECT TIMELINE
+================================================================================
+
+Total Duration: 13-15 weeks (3-4 months)
+  • Planning & Design:        2 weeks
+  • Development:              8-10 weeks
+  • Testing:                   2 weeks
+  • App Store Submission:       1-2 weeks
+
+================================================================================
+                        IMPORTANT NOTES
+================================================================================
+
+1. All costs are in Indian Rupees (INR)
+2. GST of 18% is included in the final amount
+3. Third-party service costs are for the first year
+4. Additional features: ₹1,500 per hour
+5. Support after 1 month: ₹2,000 per hour
+6. App store fees included (Play Store ₹1,500 one-time, 
+   App Store ₹9,000 per year)
+
+================================================================================
+                        CONTACT INFORMATION
+================================================================================
+
+Developer: [Your Name/Company]
+Email: [Your Email]
+Phone: [Your Phone]
+Address: [Your Address]
+
+================================================================================
+
+Thank you for your business!
+
+This invoice is valid for 30 days from the date of issue.
+
+================================================================================

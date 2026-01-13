@@ -4,6 +4,13 @@
  * Data is stored in Google Sheets organized by subject and concept type
  */
 
+import {
+	getCached,
+	setCached,
+	CACHE_KEYS,
+	CACHE_DURATION,
+} from './cacheService';
+
 export interface Course {
 	id: string;
 	title: string;
@@ -50,52 +57,168 @@ export interface Topic {
 }
 
 /**
- * Fetch courses from a specific subject API
+ * Fetch courses from a specific subject API with retry logic
  */
-async function fetchCoursesFromAPI(apiUrl: string, subject: string, standard?: string): Promise<Course[]> {
-	try {
-		const response = await fetch(apiUrl, {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-			},
-			body: JSON.stringify({
-				action: 'listCourses',
-				concept: '', // Get all concepts
-				standard: standard || '', // Filter by user's standard
-			}),
-		});
+async function fetchCoursesFromAPI(
+	apiUrl: string,
+	subject: string,
+	standard?: string,
+	retries: number = 2
+): Promise<Course[]> {
+	for (let attempt = 0; attempt <= retries; attempt++) {
+		try {
+			// Add timeout to prevent hanging requests
+			const controller = new AbortController();
+			const timeoutId = setTimeout(() => controller.abort(), 25000); // 25 second timeout for better reliability
 
-		const data = await response.json();
+			const response = await fetch(apiUrl, {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+				},
+				body: JSON.stringify({
+					action: 'listCourses',
+					concept: '', // Get all concepts
+					standard: standard || '', // Filter by user's standard
+				}),
+				signal: controller.signal,
+			});
 
-		if (data.success && data.courses) {
-			// Transform the data to match our Course interface
-			return data.courses.map((course: any, index: number) => ({
-				id: `${subject}-${course.concept || 'unknown'}-${index}-${course.createdAt || Date.now()}`,
-				title: course.chapterName || 'Untitled Chapter',
-				subject: subject,
-				concept: course.concept || 'Unknown',
-				chapterName: course.chapterName || '',
-				videoName: course.videoName || course.chapterName || '',
-				thumbnailUrl: course.thumbnailUrl || '',
-				videoUrl: course.videoUrl || '',
-				price: course.price || 0,
-				createdAt: course.createdAt || '',
-				updatedAt: course.updatedAt || '',
-			}));
+			clearTimeout(timeoutId);
+
+			// Check if response is OK
+			if (!response.ok) {
+				const errorText = await response.text();
+				console.warn(
+					`${subject} API returned status ${response.status}: ${errorText.substring(0, 100)}`
+				);
+				if (attempt < retries) continue; // Retry
+				return [];
+			}
+
+			// Check if response is JSON
+			const contentType = response.headers.get('content-type');
+			if (!contentType || !contentType.includes('application/json')) {
+				const text = await response.text();
+				console.warn(
+					`${subject} API returned non-JSON response: ${text.substring(0, 200)}`
+				);
+				if (attempt < retries) continue; // Retry
+				return [];
+			}
+
+			// Parse JSON safely
+			let data;
+			try {
+				data = await response.json();
+			} catch (parseError) {
+				const text = await response.text();
+				console.error(
+					`${subject} API JSON parse error. Response: ${text.substring(0, 200)}`,
+					parseError
+				);
+				if (attempt < retries) continue; // Retry
+				return [];
+			}
+
+			if (data.success && data.courses) {
+				// Transform the data to match our Course interface
+				return data.courses.map((course: any, index: number) => ({
+					id: `${subject}-${course.concept || 'unknown'}-${index}-${course.createdAt || Date.now()}`,
+					title: course.chapterName || 'Untitled Chapter',
+					subject: subject,
+					concept: course.concept || 'Unknown',
+					chapterName: course.chapterName || '',
+					videoName: course.videoName || course.chapterName || '',
+					thumbnailUrl: course.thumbnailUrl || '',
+					videoUrl: course.videoUrl || '',
+					price: course.price || 0,
+					createdAt: course.createdAt || '',
+					updatedAt: course.updatedAt || '',
+				}));
+			}
+
+			return [];
+		} catch (error: any) {
+			const isAbortError = error?.name === 'AbortError';
+			const isNetworkError =
+				error?.message?.includes('Network request failed') ||
+				error?.message?.includes('Failed to fetch') ||
+				error?.name === 'TypeError' ||
+				isAbortError;
+
+			if (isNetworkError && attempt < retries) {
+				// Wait before retrying (exponential backoff)
+				const delay = Math.min(1000 * Math.pow(2, attempt), 5000);
+				if (isAbortError) {
+					console.warn(
+						`${subject} request timed out (attempt ${attempt + 1}/${retries + 1}), retrying in ${delay}ms...`
+					);
+				} else {
+					console.warn(
+						`${subject} network error (attempt ${attempt + 1}/${retries + 1}), retrying in ${delay}ms...`
+					);
+				}
+				await new Promise((resolve) => setTimeout(resolve, delay));
+				continue;
+			}
+
+			// Log error appropriately
+			if (isAbortError) {
+				console.warn(
+					`${subject} courses request timed out after ${retries + 1} attempts. Using cached data if available.`
+				);
+			} else {
+				console.error(`Error fetching ${subject} courses (attempt ${attempt + 1}):`, error);
+			}
+			
+			if (attempt === retries) {
+				// Last attempt failed
+				return [];
+			}
 		}
-
-		return [];
-	} catch (error) {
-		console.error(`Error fetching ${subject} courses:`, error);
-		return [];
 	}
+
+	return [];
 }
 
 /**
  * Fetch all courses from all subjects
  */
 export async function fetchCourses(standard?: string): Promise<Course[]> {
+	try {
+		const cacheKey = CACHE_KEYS.ALL_COURSES(standard);
+		
+		// Try to load from cache first
+		const cached = await getCached<Course[]>(cacheKey, CACHE_DURATION.COURSES);
+		if (cached) {
+			// Return cached data immediately, then refresh in background
+			(async () => {
+				try {
+					const fresh = await fetchCoursesFresh(standard);
+					if (fresh.length > 0) {
+						await setCached(cacheKey, fresh);
+					}
+				} catch (error) {
+					console.error('Error refreshing courses in background:', error);
+				}
+			})();
+			return cached;
+		}
+
+		// No cache, fetch fresh data
+		return await fetchCoursesFresh(standard);
+	} catch (error) {
+		console.error('Error fetching courses:', error);
+		return [];
+	}
+}
+
+/**
+ * Fetch courses fresh from API (internal function)
+ * Uses Promise.allSettled so one failure doesn't break all
+ */
+async function fetchCoursesFresh(standard?: string): Promise<Course[]> {
 	try {
 		const physicsApiUrl = process.env.EXPO_PUBLIC_PHYSICS_COURSES_API_URL;
 		const chemistryApiUrl = process.env.EXPO_PUBLIC_CHEMISTRY_COURSES_API_URL;
@@ -107,16 +230,48 @@ export async function fetchCourses(standard?: string): Promise<Course[]> {
 		}
 
 		// Fetch courses from all subjects in parallel
-		const [physicsCourses, chemistryCourses, mathematicsCourses] = await Promise.all([
+		// Use allSettled so one failure doesn't break all
+		const results = await Promise.allSettled([
 			fetchCoursesFromAPI(physicsApiUrl, 'Physics', standard),
 			fetchCoursesFromAPI(chemistryApiUrl, 'Chemistry', standard),
 			fetchCoursesFromAPI(mathematicsApiUrl, 'Mathematics', standard),
 		]);
 
-		// Combine all courses
-		return [...physicsCourses, ...chemistryCourses, ...mathematicsCourses];
+		// Extract successful results
+		const physicsCourses =
+			results[0].status === 'fulfilled' ? results[0].value : [];
+		const chemistryCourses =
+			results[1].status === 'fulfilled' ? results[1].value : [];
+		const mathematicsCourses =
+			results[2].status === 'fulfilled' ? results[2].value : [];
+
+		// Log any failures
+		results.forEach((result, index) => {
+			if (result.status === 'rejected') {
+				const subjects = ['Physics', 'Chemistry', 'Mathematics'];
+				console.error(
+					`Failed to fetch ${subjects[index]} courses:`,
+					result.reason
+				);
+			}
+		});
+
+		// Combine all courses (empty arrays for failed requests)
+		const allCourses = [
+			...physicsCourses,
+			...chemistryCourses,
+			...mathematicsCourses,
+		];
+
+		// Only cache if we got at least some courses
+		if (allCourses.length > 0) {
+			const cacheKey = CACHE_KEYS.ALL_COURSES(standard);
+			await setCached(cacheKey, allCourses);
+		}
+
+		return allCourses;
 	} catch (error) {
-		console.error('Error fetching courses:', error);
+		console.error('Error fetching courses fresh:', error);
 		return [];
 	}
 }
@@ -166,8 +321,36 @@ export async function fetchCoursesGrouped(standard?: string): Promise<CourseGrou
  */
 export async function fetchCoursesBySubject(subject: string, standard?: string): Promise<Course[]> {
 	try {
+		const cacheKey = CACHE_KEYS.COURSES_BY_SUBJECT(subject, standard);
+		
+		// Try cache first
+		const cached = await getCached<Course[]>(cacheKey, CACHE_DURATION.COURSES);
+		if (cached) {
+			// Refresh in background
+			(async () => {
+				try {
+					const allCourses = await fetchCourses(standard);
+					const filtered = allCourses.filter((course) => course.subject === subject);
+					if (filtered.length > 0) {
+						await setCached(cacheKey, filtered);
+					}
+				} catch (error) {
+					console.error('Error refreshing courses by subject in background:', error);
+				}
+			})();
+			return cached;
+		}
+
+		// No cache, fetch and filter
 		const allCourses = await fetchCourses(standard);
-		return allCourses.filter((course) => course.subject === subject);
+		const filtered = allCourses.filter((course) => course.subject === subject);
+		
+		// Cache the filtered results
+		if (filtered.length > 0) {
+			await setCached(cacheKey, filtered);
+		}
+		
+		return filtered;
 	} catch (error) {
 		console.error('Error fetching courses by subject:', error);
 		return [];
@@ -236,6 +419,38 @@ export async function fetchCourseDetails(courseId: string): Promise<{
  */
 export async function fetchChapters(subject: string, standard?: string, courseName?: string): Promise<Chapter[]> {
 	try {
+		const cacheKey = CACHE_KEYS.CHAPTERS(subject, standard, courseName);
+		
+		// Try cache first
+		const cached = await getCached<Chapter[]>(cacheKey, CACHE_DURATION.CHAPTERS);
+		if (cached) {
+			// Refresh in background
+			(async () => {
+				try {
+					const fresh = await fetchChaptersFresh(subject, standard, courseName);
+					if (fresh.length > 0) {
+						await setCached(cacheKey, fresh);
+					}
+				} catch (error) {
+					console.error('Error refreshing chapters in background:', error);
+				}
+			})();
+			return cached;
+		}
+
+		// No cache, fetch fresh
+		return await fetchChaptersFresh(subject, standard, courseName);
+	} catch (error) {
+		console.error(`Error fetching ${subject} chapters:`, error);
+		return [];
+	}
+}
+
+/**
+ * Fetch chapters fresh from API (internal function)
+ */
+async function fetchChaptersFresh(subject: string, standard?: string, courseName?: string): Promise<Chapter[]> {
+	try {
 		// Determine API URL based on subject
 		let apiUrl = '';
 		if (subject === 'Physics') {
@@ -262,15 +477,43 @@ export async function fetchChapters(subject: string, standard?: string, courseNa
 			requestBody.courseName = courseName;
 		}
 
+		// Add timeout
+		const controller = new AbortController();
+		const timeoutId = setTimeout(() => controller.abort(), 25000); // 25 second timeout
+
 		const response = await fetch(apiUrl, {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',
 			},
 			body: JSON.stringify(requestBody),
+			signal: controller.signal,
 		});
 
-		const data = await response.json();
+		clearTimeout(timeoutId);
+
+		// Check response status
+		if (!response.ok) {
+			console.warn(`${subject} chapters API returned status ${response.status}`);
+			return [];
+		}
+
+		// Check if response is JSON
+		const contentType = response.headers.get('content-type');
+		if (!contentType || !contentType.includes('application/json')) {
+			const text = await response.text();
+			console.warn(`${subject} chapters API returned non-JSON: ${text.substring(0, 200)}`);
+			return [];
+		}
+
+		let data;
+		try {
+			data = await response.json();
+		} catch (parseError) {
+			const text = await response.text();
+			console.error(`${subject} chapters JSON parse error: ${text.substring(0, 200)}`, parseError);
+			return [];
+		}
 
 		if (data.success && data.chapters) {
 			let chapters = data.chapters.map((chapter: any, index: number) => ({
@@ -289,12 +532,20 @@ export async function fetchChapters(subject: string, standard?: string, courseNa
 				);
 			}
 
+			// Cache the results
+			const cacheKey = CACHE_KEYS.CHAPTERS(subject, standard, courseName);
+			await setCached(cacheKey, chapters);
+			
 			return chapters;
 		}
 
 		return [];
-	} catch (error) {
-		console.error(`Error fetching ${subject} chapters:`, error);
+	} catch (error: any) {
+		if (error?.name === 'AbortError') {
+			console.warn(`${subject} chapters request timed out`);
+		} else {
+			console.error(`Error fetching ${subject} chapters fresh:`, error);
+		}
 		return [];
 	}
 }
@@ -320,31 +571,62 @@ export async function fetchConceptsForChapter(subject: string, chapterNumber: nu
 		}
 
 		// Fetch videos and PDFs to determine which concepts exist
-		const [videosResponse, pdfsResponse] = await Promise.all([
-			fetch(apiUrl, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					action: 'listVideos',
-					chapterNumber: chapterNumber,
-					concept: '',
-					standard: standard || '',
-				}),
-			}),
-			fetch(apiUrl, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					action: 'listPDFs',
-					chapterNumber: chapterNumber,
-					concept: '',
-					standard: standard || '',
-				}),
-			}),
+		// Use allSettled so one failure doesn't break both
+		const results = await Promise.allSettled([
+			(async () => {
+				try {
+					const controller = new AbortController();
+					const timeoutId = setTimeout(() => controller.abort(), 15000);
+					const response = await fetch(apiUrl, {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({
+							action: 'listVideos',
+							chapterNumber: chapterNumber,
+							concept: '',
+							standard: standard || '',
+						}),
+						signal: controller.signal,
+					});
+					clearTimeout(timeoutId);
+					if (!response.ok) return null;
+					const contentType = response.headers.get('content-type');
+					if (!contentType || !contentType.includes('application/json')) return null;
+					return await response.json();
+				} catch (error) {
+					console.warn(`Error fetching videos for concepts (${subject}):`, error);
+					return null;
+				}
+			})(),
+			(async () => {
+				try {
+					const controller = new AbortController();
+					const timeoutId = setTimeout(() => controller.abort(), 15000);
+					const response = await fetch(apiUrl, {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({
+							action: 'listPDFs',
+							chapterNumber: chapterNumber,
+							concept: '',
+							standard: standard || '',
+						}),
+						signal: controller.signal,
+					});
+					clearTimeout(timeoutId);
+					if (!response.ok) return null;
+					const contentType = response.headers.get('content-type');
+					if (!contentType || !contentType.includes('application/json')) return null;
+					return await response.json();
+				} catch (error) {
+					console.warn(`Error fetching PDFs for concepts (${subject}):`, error);
+					return null;
+				}
+			})(),
 		]);
 
-		const videosData = await videosResponse.json();
-		const pdfsData = await pdfsResponse.json();
+		const videosData = results[0].status === 'fulfilled' ? results[0].value : null;
+		const pdfsData = results[1].status === 'fulfilled' ? results[1].value : null;
 
 		const conceptsSet = new Set<string>();
 		
@@ -372,6 +654,38 @@ export async function fetchConceptsForChapter(subject: string, chapterNumber: nu
  */
 export async function fetchVideosForChapterConcept(subject: string, chapterNumber: number, concept: string, standard?: string): Promise<Course[]> {
 	try {
+		const cacheKey = CACHE_KEYS.VIDEOS(subject, chapterNumber, concept, standard);
+		
+		// Try cache first
+		const cached = await getCached<Course[]>(cacheKey, CACHE_DURATION.VIDEOS);
+		if (cached) {
+			// Refresh in background
+			(async () => {
+				try {
+					const fresh = await fetchVideosForChapterConceptFresh(subject, chapterNumber, concept, standard);
+					if (fresh.length > 0) {
+						await setCached(cacheKey, fresh);
+					}
+				} catch (error) {
+					console.error('Error refreshing videos in background:', error);
+				}
+			})();
+			return cached;
+		}
+
+		// No cache, fetch fresh
+		return await fetchVideosForChapterConceptFresh(subject, chapterNumber, concept, standard);
+	} catch (error) {
+		console.error(`Error fetching videos for ${subject} chapter ${chapterNumber} concept ${concept}:`, error);
+		return [];
+	}
+}
+
+/**
+ * Fetch videos fresh from API (internal function)
+ */
+async function fetchVideosForChapterConceptFresh(subject: string, chapterNumber: number, concept: string, standard?: string): Promise<Course[]> {
+	try {
 		let apiUrl = '';
 		if (subject === 'Physics') {
 			apiUrl = process.env.EXPO_PUBLIC_PHYSICS_COURSES_API_URL || '';
@@ -386,6 +700,10 @@ export async function fetchVideosForChapterConcept(subject: string, chapterNumbe
 			return [];
 		}
 
+		// Add timeout
+		const controller = new AbortController();
+		const timeoutId = setTimeout(() => controller.abort(), 25000); // 25 second timeout
+
 		const response = await fetch(apiUrl, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
@@ -395,12 +713,36 @@ export async function fetchVideosForChapterConcept(subject: string, chapterNumbe
 				concept: concept,
 				standard: standard || '',
 			}),
+			signal: controller.signal,
 		});
 
-		const data = await response.json();
+		clearTimeout(timeoutId);
+
+		// Check response status
+		if (!response.ok) {
+			console.warn(`${subject} videos API returned status ${response.status}`);
+			return [];
+		}
+
+		// Check if response is JSON
+		const contentType = response.headers.get('content-type');
+		if (!contentType || !contentType.includes('application/json')) {
+			const text = await response.text();
+			console.warn(`${subject} videos API returned non-JSON: ${text.substring(0, 200)}`);
+			return [];
+		}
+
+		let data;
+		try {
+			data = await response.json();
+		} catch (parseError) {
+			const text = await response.text();
+			console.error(`${subject} videos JSON parse error: ${text.substring(0, 200)}`, parseError);
+			return [];
+		}
 
 		if (data.success && data.videos) {
-			return data.videos.map((video: any, index: number) => ({
+			const videos = data.videos.map((video: any, index: number) => ({
 				id: video.id || `${subject}-${chapterNumber}-${concept}-${index}`,
 				title: video.videoName || `Video ${index + 1}`,
 				subject: subject,
@@ -413,11 +755,23 @@ export async function fetchVideosForChapterConcept(subject: string, chapterNumbe
 				createdAt: video.createdAt || '',
 				updatedAt: video.updatedAt || '',
 			}));
+
+			// Cache the results
+			const cacheKey = CACHE_KEYS.VIDEOS(subject, chapterNumber, concept, standard);
+			await setCached(cacheKey, videos);
+			
+			return videos;
 		}
 
 		return [];
-	} catch (error) {
-		console.error(`Error fetching videos for ${subject} chapter ${chapterNumber} concept ${concept}:`, error);
+	} catch (error: any) {
+		if (error?.name === 'AbortError') {
+			console.warn(`${subject} videos request timed out`);
+		} else if (error?.message?.includes('Network request failed')) {
+			console.warn(`${subject} videos network request failed`);
+		} else {
+			console.error(`Error fetching videos fresh for ${subject} chapter ${chapterNumber} concept ${concept}:`, error);
+		}
 		return [];
 	}
 }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
 	View,
 	Text,
@@ -46,7 +46,9 @@ const guideSections = [
 		icon: 'home-outline',
 		content: [
 			{ type: 'text', text: 'The Home screen is your main dashboard where you can:' },
-			{ type: 'bullet', text: 'Quick Access: Jump to Courses, Notes, Live Sessions, and Tests' },
+			{ type: 'bullet', text: 'Quick Access: Jump to Courses, Notes, Free Resources, and Reviews' },
+			{ type: 'bullet', text: 'Latest Courses: Browse recently added courses with horizontal slider' },
+			{ type: 'bullet', text: 'Reviews Section: View student reviews and ratings' },
 			{ type: 'bullet', text: 'View Notifications: See updates about new courses, PDFs, and progress reports' },
 			{ type: 'bullet', text: 'Access Profile: Tap your name at the top to view/edit your profile' },
 			{ type: 'bullet', text: 'Side Menu: Tap the menu icon (☰) to access Downloads, Purchases, Progress Report, Edit Profile, Help & Support, and Notifications' },
@@ -90,7 +92,74 @@ const guideSections = [
 			{ type: 'heading', text: 'PDF Features' },
 			{ type: 'bullet', text: 'Download: Save PDFs for offline reading' },
 			{ type: 'bullet', text: 'View Online: Read directly in the app' },
+			{ type: 'bullet', text: 'Zoom Controls: Use + and - buttons to zoom in/out' },
+			{ type: 'bullet', text: 'Pinch to Zoom: Pinch with your fingers to zoom' },
+			{ type: 'bullet', text: 'Zoom Level: See current zoom percentage' },
+			{ type: 'bullet', text: 'Reset Zoom: Tap refresh button to return to 100%' },
 			{ type: 'bullet', text: 'Standard Filtering: Only see PDFs for your standard' },
+		],
+	},
+	{
+		id: 'ai-features',
+		title: 'AI Features',
+		icon: 'sparkles',
+		content: [
+			{ type: 'heading', text: 'SSV AI Chatbot' },
+			{ type: 'text', text: '1. Tap "AI" in the bottom navigation (center tab)' },
+			{ type: 'text', text: '2. Select "SSV AI Chatbot"' },
+			{ type: 'text', text: '3. Ask questions about:' },
+			{ type: 'bullet', text: 'Course concepts and explanations' },
+			{ type: 'bullet', text: 'Study tips and strategies' },
+			{ type: 'bullet', text: 'Homework help' },
+			{ type: 'bullet', text: 'Video recommendations' },
+			{ type: 'text', text: '4. Get instant, personalized responses' },
+			{ type: 'spacer' },
+			{ type: 'heading', text: 'Chatbot Features' },
+			{ type: 'bullet', text: 'Chat history saved automatically' },
+			{ type: 'bullet', text: 'Copy bot messages to clipboard' },
+			{ type: 'bullet', text: 'Edit and resend your messages' },
+			{ type: 'bullet', text: 'Course suggestions based on your questions' },
+			{ type: 'bullet', text: 'Markdown formatting for better readability' },
+			{ type: 'spacer' },
+			{ type: 'heading', text: 'AI Study Plan Generator' },
+			{ type: 'text', text: '1. Tap "AI" in the bottom navigation' },
+			{ type: 'text', text: '2. Select "AI Study Plan"' },
+			{ type: 'text', text: '3. Enter your exam details:' },
+			{ type: 'bullet', text: 'Exam Type: e.g., NEET, GUJCET, GHSEB' },
+			{ type: 'bullet', text: 'Exam Date: Select from calendar' },
+			{ type: 'bullet', text: 'Additional Details: Share your study preferences, weak areas, or goals (optional)' },
+			{ type: 'text', text: '4. Tap "Generate Study Plan"' },
+			{ type: 'text', text: '5. Receive a personalized study schedule including:' },
+			{ type: 'bullet', text: 'Weekly breakdown' },
+			{ type: 'bullet', text: 'Daily study routine' },
+			{ type: 'bullet', text: 'Course recommendations' },
+			{ type: 'bullet', text: 'Study tips' },
+			{ type: 'bullet', text: 'Revision strategy' },
+		],
+	},
+	{
+		id: 'reviews',
+		title: 'Reviews & Ratings',
+		icon: 'star-outline',
+		content: [
+			{ type: 'heading', text: 'Viewing Reviews' },
+			{ type: 'text', text: '1. From Home screen, tap "Review" in Quick Access section, OR' },
+			{ type: 'text', text: '2. Tap "View All" in the Reviews section on Home screen' },
+			{ type: 'text', text: '3. Browse all student reviews with ratings' },
+			{ type: 'text', text: '4. See detailed feedback from other students' },
+			{ type: 'spacer' },
+			{ type: 'heading', text: 'Submitting a Review' },
+			{ type: 'text', text: '1. Open side menu (☰) from any screen' },
+			{ type: 'text', text: '2. Tap "Review"' },
+			{ type: 'text', text: '3. Rate your experience (1-5 stars)' },
+			{ type: 'text', text: '4. Write your review' },
+			{ type: 'text', text: '5. Submit to share your feedback' },
+			{ type: 'spacer' },
+			{ type: 'heading', text: 'Review Features' },
+			{ type: 'bullet', text: 'Star Ratings: Rate from 1 to 5 stars' },
+			{ type: 'bullet', text: 'Written Feedback: Share detailed comments' },
+			{ type: 'bullet', text: 'View All Reviews: See what other students are saying' },
+			{ type: 'bullet', text: 'Quick Access: Access reviews directly from Home screen' },
 		],
 	},
 	{
@@ -216,10 +285,28 @@ const guideSections = [
 
 export default function UserGuideScreen({ onBack }: Props) {
 	const insets = useSafeAreaInsets();
+	const scrollViewRef = useRef<ScrollView>(null);
+	const sectionPositions = useRef<{ [key: string]: number }>({});
 	const [expandedSection, setExpandedSection] = useState<string | null>('getting-started');
 
+	const handleSectionLayout = (sectionId: string, event: any) => {
+		const { y } = event.nativeEvent.layout;
+		sectionPositions.current[sectionId] = y;
+	};
+
 	const toggleSection = (sectionId: string) => {
-		setExpandedSection(expandedSection === sectionId ? null : sectionId);
+		const wasExpanded = expandedSection === sectionId;
+		setExpandedSection(wasExpanded ? null : sectionId);
+		
+		// Scroll to the section after a brief delay to allow state update
+		if (!wasExpanded) {
+			setTimeout(() => {
+				const position = sectionPositions.current[sectionId];
+				if (position !== undefined && scrollViewRef.current) {
+					scrollViewRef.current.scrollTo({ y: position - 20, animated: true });
+				}
+			}, 150);
+		}
 	};
 
 	const renderContent = (content: any[]) => {
@@ -261,7 +348,11 @@ export default function UserGuideScreen({ onBack }: Props) {
 				<View style={{ width: 40 }} />
 			</View>
 
-			<ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
+			<ScrollView 
+				ref={scrollViewRef}
+				style={styles.scrollView} 
+				contentContainerStyle={styles.scrollContent}
+			>
 				<View style={styles.introSection}>
 					<Ionicons name="book-outline" size={48} color="#4E87FF" />
 					<Text style={styles.introTitle}>Welcome to SSV Classes!</Text>
@@ -273,7 +364,11 @@ export default function UserGuideScreen({ onBack }: Props) {
 				{guideSections.map((section) => {
 					const isExpanded = expandedSection === section.id;
 					return (
-						<View key={section.id} style={styles.sectionCard}>
+						<View 
+							key={section.id} 
+							style={styles.sectionCard}
+							onLayout={(event) => handleSectionLayout(section.id, event)}
+						>
 							<TouchableOpacity
 								style={styles.sectionHeader}
 								onPress={() => toggleSection(section.id)}

@@ -20,7 +20,6 @@ const menuItems: Array<{ name: string; icon: string; route: string }> = [
 	{ name: 'Chapters', icon: 'layers-outline', route: 'AdminChapters' },
 	{ name: 'Videos', icon: 'videocam-outline', route: 'AdminVideos' },
 	{ name: 'PDF', icon: 'document-text-outline', route: 'AdminPDF' },
-	{ name: 'Update', icon: 'create-outline', route: 'AdminUpdate' },
 	{ name: 'Security', icon: 'shield-outline', route: 'AdminSecurity' },
 	{ name: 'Admin Guide', icon: 'book-outline', route: 'AdminGuide' },
 ];
@@ -182,20 +181,19 @@ export default function AdminSideMenu({ visible, onClose, onLogout }: Props) {
 								{menuItems.map((item) => {
 									const isActive = activeMenuItem === item.route || currentRoute === item.route;
 									return (
-										<TouchableOpacity
-											key={item.route}
-											style={[
-												styles.sideMenuItem,
-												isActive && styles.sideMenuItemActive,
-											]}
-											onPressIn={() => setActiveMenuItem(item.route)}
-											onPressOut={() => setActiveMenuItem(null)}
-											onPress={() => {
-												setActiveMenuItem(null);
-												handleNavigate(item.route);
-											}}
-											activeOpacity={1}
-										>
+									<TouchableOpacity
+										key={item.route}
+										style={[
+											styles.sideMenuItem,
+											isActive && styles.sideMenuItemActive,
+										]}
+										onPress={() => {
+											setActiveMenuItem(null);
+											handleNavigate(item.route);
+										}}
+										activeOpacity={0.7}
+										delayPressIn={0}
+									>
 											<Text style={[
 												styles.sideMenuItemText,
 												isActive && styles.sideMenuItemTextActive,
@@ -220,13 +218,12 @@ export default function AdminSideMenu({ visible, onClose, onLogout }: Props) {
 									styles.sideMenuLogout,
 									activeMenuItem === 'logout' && styles.sideMenuLogoutActive,
 								]}
-								onPressIn={() => setActiveMenuItem('logout')}
-								onPressOut={() => setActiveMenuItem(null)}
 								onPress={() => {
 									setActiveMenuItem(null);
 									handleLogout();
 								}}
-								activeOpacity={1}
+								activeOpacity={0.7}
+								delayPressIn={0}
 							>
 								<Text style={styles.sideMenuLogoutText}>Logout</Text>
 							</TouchableOpacity>

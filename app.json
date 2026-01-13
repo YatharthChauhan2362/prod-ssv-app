@@ -32,6 +32,7 @@
     },
     "extra": {
       "youtubeApiKey": "AIzaSyDZ9Gd5mvqUix9TK3G9h5pc6XaPCem2w_I",
+      "openRouterApiKey": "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",
       "supabaseUrl": "https://eyadwtbgirerseuyiyjh.supabase.co",
       "supabaseAnonKey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV5YWR3dGJnaXJlcnNldXlpeWpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE5OTkzMjQsImV4cCI6MjA3NzU3NTMyNH0.oITO3oaoadHFU191yROPvvTbU1I-Dz5BDWCzl_Cw8pY",
       "supabaseServiceRoleKey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV5YWR3dGJnaXJlcnNldXlpeWpoIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MTk5OTMyNCwiZXhwIjoyMDc3NTc1MzI0fQ.Cfr_G02gVhnCwKZewoQ1lycUKduy4DfSQWClyXC4RVE",

@@ -23,6 +23,8 @@ import * as Sharing from 'expo-sharing';
 import * as StoreReview from 'expo-store-review';
 import { fetchCourses, type Course } from '../services/courseService';
 import { hasUserPaidForCourse, createPaymentOrder } from '../services/paymentService';
+import { preloadAllData, preloadDataInBackground } from '../services/preloadService';
+import AIChatbotButton from '../components/AIChatbotButton';
 
 const { width } = Dimensions.get('window');
 
@@ -86,6 +88,16 @@ export default function HomeScreen({ onLogout }: Props) {
 		loadPaidCourses();
 		loadReviews();
 		loadAllCourses();
+		
+		// Preload all data in background for immediate future access
+		(async () => {
+			const authUser = await AsyncStorage.getItem('@auth_user');
+			if (authUser) {
+				const user = JSON.parse(authUser);
+				preloadDataInBackground(user.standard, user.studentId);
+			}
+		})();
+		
 		// Refresh notification count every 30 seconds
 		const interval = setInterval(loadNotificationCount, 30000);
 		return () => clearInterval(interval);
@@ -645,7 +657,7 @@ export default function HomeScreen({ onLogout }: Props) {
 			cardBgColor: 'rgba(239, 68, 68, 0.08)',
 			borderColor: 'rgba(239, 68, 68, 0.3)',
 			onPress: () => {
-				(navigation as any).navigate('Course', { screen: 'ReviewsDisplay' });
+				(navigation as any).navigate('Home', { screen: 'ReviewsDisplay' });
 			},
 		},
 	];
@@ -825,79 +837,94 @@ export default function HomeScreen({ onLogout }: Props) {
 				contentContainerStyle={styles.scrollContent}
 				showsVerticalScrollIndicator={false}
 			>
-				{/* Featured Course Section - Only show if course exists */}
-				{featuredCourse && (
-					<View style={styles.featuredCourseContainer}>
-						{loadingFeaturedCourse ? (
-							<ActivityIndicator size="large" color={PRIMARY_BLUE} />
+				{/* Courses Slider - Auto-scrolling horizontal slider */}
+				{allCourses.length > 0 && (
+					<View style={styles.coursesSliderSection}>
+						<Text style={styles.sectionTitle}>Latest Courses</Text>
+						{loadingCourses ? (
+							<ActivityIndicator size="small" color={PRIMARY_BLUE} />
 						) : (
-							<TouchableOpacity
-								style={styles.featuredCourseCard}
-								onPress={handleFeaturedCoursePress}
-								activeOpacity={0.9}
-								disabled={processingPayment === featuredCourse.id}
+							<ScrollView
+								ref={scrollViewRef}
+								horizontal
+								showsHorizontalScrollIndicator={false}
+								pagingEnabled={false}
+								snapToInterval={width - 20}
+								decelerationRate="fast"
+								style={styles.coursesSlider}
+								contentContainerStyle={styles.coursesSliderContent}
+								onMomentumScrollEnd={(event) => {
+									const index = Math.round(event.nativeEvent.contentOffset.x / (width - 20));
+									setCurrentCourseIndex(index);
+								}}
 							>
-								<View style={styles.featuredCourseImageContainer}>
-									<Image
-										source={{
-											uri: getImageUrl(featuredCourse.thumbnailUrl) || 'https://github.com/YatharthChauhan2362/test/blob/main/Salesforce%20Certified%20Agentforce%20Specialist.png?raw=true'
+								{allCourses.map((course, index) => (
+									<TouchableOpacity
+										key={course.id || index}
+										style={[
+											styles.courseSliderCard,
+											index === 0 && styles.courseSliderCardFirst,
+											index === allCourses.length - 1 && styles.courseSliderCardLast,
+										]}
+										onPress={() => {
+											(navigation as any).navigate('Course', {
+												screen: 'ChapterSelection',
+												params: {
+													subject: course.subject,
+													thumbnailUrl: course.thumbnailUrl,
+													course: course,
+												},
+											});
 										}}
-										style={styles.featuredCourseImage}
-										contentFit="cover"
-										cachePolicy="memory-disk"
-										transition={200}
-										onError={(error) => {
-											console.log('Image load error:', error);
-											console.log('Failed URL:', featuredCourse.thumbnailUrl);
-										}}
-									/>
-								</View>
-								<View style={styles.featuredCourseContent}>
-									<View style={styles.featuredCourseHeader}>
-										<View style={[
-											styles.featuredCourseSubjectBadge,
-											{ backgroundColor: featuredCourse.subject === 'Physics' ? '#FEE2E2' : 
-																				featuredCourse.subject === 'Chemistry' ? 'rgba(78, 135, 255, 0.1)' : '#E0E7FF' }
-										]}>
-											<Text style={[
-												styles.featuredCourseSubjectText,
-												{ color: featuredCourse.subject === 'Physics' ? '#EF4444' : 
-																		featuredCourse.subject === 'Chemistry' ? PRIMARY_BLUE : '#4F46E5' }
-											]}>
-												{featuredCourse.subject}
+										activeOpacity={0.9}
+									>
+										<View style={styles.courseSliderImageContainer}>
+											<Image
+												source={{
+													uri: getImageUrl(course.thumbnailUrl) || 'https://github.com/YatharthChauhan2362/test/blob/main/Salesforce%20Certified%20Agentforce%20Specialist.png?raw=true'
+												}}
+												style={styles.courseSliderImage}
+												contentFit="cover"
+												cachePolicy="memory-disk"
+											/>
+										</View>
+										<View style={styles.courseSliderContent}>
+											<View style={styles.courseSliderHeader}>
+												<View style={[
+													styles.courseSliderSubjectBadge,
+													{ backgroundColor: course.subject === 'Physics' ? '#FEE2E2' : 
+																			course.subject === 'Chemistry' ? 'rgba(78, 135, 255, 0.1)' : '#E0E7FF' }
+												]}>
+													<Text style={[
+														styles.courseSliderSubjectText,
+														{ color: course.subject === 'Physics' ? '#EF4444' : 
+																		course.subject === 'Chemistry' ? PRIMARY_BLUE : '#4F46E5' }
+													]}>
+														{course.subject}
+													</Text>
+												</View>
+											</View>
+											<Text style={styles.courseSliderTitle} numberOfLines={2}>
+												{course.chapterName || course.title}
 											</Text>
 										</View>
-									</View>
-									<Text style={styles.featuredCourseTitle} numberOfLines={2}>
-										{featuredCourse.chapterName || featuredCourse.title}
-									</Text>
-									<TouchableOpacity
-										style={[
-											styles.featuredCourseButton,
-											styles.featuredCourseButtonFree,
-											processingPayment === featuredCourse.id && styles.featuredCourseButtonDisabled
-										]}
-										onPress={handleFeaturedCoursePress}
-										disabled={processingPayment === featuredCourse.id}
-										activeOpacity={0.8}
-									>
-										{processingPayment === featuredCourse.id ? (
-											<ActivityIndicator size="small" color="#FFFFFF" />
-										) : (
-											<>
-												<Text style={styles.featuredCourseButtonText}>
-													View Course
-												</Text>
-												<Ionicons 
-													name="play-circle" 
-													size={20} 
-													color="#FFFFFF" 
-												/>
-											</>
-										)}
 									</TouchableOpacity>
-								</View>
-							</TouchableOpacity>
+								))}
+							</ScrollView>
+						)}
+						{/* Pagination dots */}
+						{allCourses.length > 1 && (
+							<View style={styles.paginationDots}>
+								{allCourses.map((_, index) => (
+									<View
+										key={index}
+										style={[
+											styles.paginationDot,
+											index === currentCourseIndex && styles.paginationDotActive,
+										]}
+									/>
+								))}
+							</View>
 						)}
 					</View>
 				)}
@@ -975,94 +1002,6 @@ export default function HomeScreen({ onLogout }: Props) {
 					</View>
 				</View>
 
-				{/* Courses Slider - Auto-scrolling horizontal slider */}
-				{allCourses.length > 0 && (
-					<View style={styles.coursesSliderSection}>
-						<Text style={styles.sectionTitle}>Latest Courses</Text>
-						{loadingCourses ? (
-							<ActivityIndicator size="small" color={PRIMARY_BLUE} />
-						) : (
-							<ScrollView
-								ref={scrollViewRef}
-								horizontal
-								showsHorizontalScrollIndicator={false}
-								pagingEnabled
-								snapToInterval={width - 40}
-								decelerationRate="fast"
-								style={styles.coursesSlider}
-								contentContainerStyle={styles.coursesSliderContent}
-								onMomentumScrollEnd={(event) => {
-									const index = Math.round(event.nativeEvent.contentOffset.x / (width - 40));
-									setCurrentCourseIndex(index);
-								}}
-							>
-								{allCourses.map((course, index) => (
-									<TouchableOpacity
-										key={course.id || index}
-										style={styles.courseSliderCard}
-										onPress={() => {
-											(navigation as any).navigate('Course', {
-												screen: 'ChapterSelection',
-												params: {
-													subject: course.subject,
-													thumbnailUrl: course.thumbnailUrl,
-													course: course,
-												},
-											});
-										}}
-										activeOpacity={0.9}
-									>
-										<View style={styles.courseSliderImageContainer}>
-											<Image
-												source={{
-													uri: getImageUrl(course.thumbnailUrl) || 'https://github.com/YatharthChauhan2362/test/blob/main/Salesforce%20Certified%20Agentforce%20Specialist.png?raw=true'
-												}}
-												style={styles.courseSliderImage}
-												contentFit="cover"
-												cachePolicy="memory-disk"
-											/>
-										</View>
-										<View style={styles.courseSliderContent}>
-											<View style={styles.courseSliderHeader}>
-												<View style={[
-													styles.courseSliderSubjectBadge,
-													{ backgroundColor: course.subject === 'Physics' ? '#FEE2E2' : 
-																			course.subject === 'Chemistry' ? 'rgba(78, 135, 255, 0.1)' : '#E0E7FF' }
-												]}>
-													<Text style={[
-														styles.courseSliderSubjectText,
-														{ color: course.subject === 'Physics' ? '#EF4444' : 
-																		course.subject === 'Chemistry' ? PRIMARY_BLUE : '#4F46E5' }
-													]}>
-														{course.subject}
-													</Text>
-												</View>
-											</View>
-											<Text style={styles.courseSliderTitle} numberOfLines={2}>
-												{course.chapterName || course.title}
-											</Text>
-										</View>
-									</TouchableOpacity>
-								))}
-							</ScrollView>
-						)}
-						{/* Pagination dots */}
-						{allCourses.length > 1 && (
-							<View style={styles.paginationDots}>
-								{allCourses.map((_, index) => (
-									<View
-										key={index}
-										style={[
-											styles.paginationDot,
-											index === currentCourseIndex && styles.paginationDotActive,
-										]}
-									/>
-								))}
-							</View>
-						)}
-					</View>
-				)}
-
 				{/* Subjects Section */}
 				<View style={styles.subjectsSection}>
 					<Text style={styles.sectionTitle}>Subjects</Text>
@@ -1095,7 +1034,7 @@ export default function HomeScreen({ onLogout }: Props) {
 							<Text style={styles.sectionTitle}>Reviews</Text>
 							<TouchableOpacity
 								onPress={() => {
-									(navigation as any).navigate('Course', { screen: 'ReviewsDisplay' });
+									(navigation as any).navigate('Home', { screen: 'ReviewsDisplay' });
 								}}
 							>
 								<Text style={styles.viewAllText}>View All</Text>
@@ -1107,7 +1046,7 @@ export default function HomeScreen({ onLogout }: Props) {
 									key={review.id}
 									style={styles.reviewCard}
 									onPress={() => {
-										(navigation as any).navigate('Course', { screen: 'ReviewsDisplay' });
+										(navigation as any).navigate('Home', { screen: 'ReviewsDisplay' });
 									}}
 									activeOpacity={0.7}
 								>
@@ -1191,13 +1130,12 @@ export default function HomeScreen({ onLogout }: Props) {
 												styles.sideMenuItem,
 												isActive && styles.sideMenuItemActive,
 											]}
-											onPressIn={() => setActiveMenuItem(item.id)}
-											onPressOut={() => setActiveMenuItem(null)}
 											onPress={() => {
 												setActiveMenuItem(null);
 												item.onPress();
 											}}
-											activeOpacity={1}
+											activeOpacity={0.7}
+											delayPressIn={0}
 										>
 											<Text style={[
 												styles.sideMenuItemText,
@@ -1221,10 +1159,9 @@ export default function HomeScreen({ onLogout }: Props) {
 									styles.sideMenuLogout,
 									activeMenuItem === 'logout' && styles.sideMenuLogoutActive,
 								]}
-								onPressIn={() => setActiveMenuItem('logout')}
-								onPressOut={() => setActiveMenuItem(null)}
 								onPress={handleLogout}
-								activeOpacity={1}
+								activeOpacity={0.7}
+								delayPressIn={0}
 							>
 								<Text style={styles.sideMenuLogoutText}>Logout</Text>
 							</TouchableOpacity>
@@ -1771,7 +1708,8 @@ const styles = StyleSheet.create({
 		marginHorizontal: -20,
 	},
 	coursesSliderContent: {
-		paddingHorizontal: 20,
+		paddingLeft: 20,
+		paddingRight: 20,
 	},
 	courseSliderCard: {
 		width: width - 40,
@@ -1786,6 +1724,13 @@ const styles = StyleSheet.create({
 		elevation: 6,
 		borderWidth: 1,
 		borderColor: 'rgba(78, 135, 255, 0.1)',
+	},
+	courseSliderCardFirst: {
+		marginLeft: 0,
+		marginRight: 20,
+	},
+	courseSliderCardLast: {
+		marginRight: 0,
 	},
 	courseSliderImageContainer: {
 		width: '100%',
@@ -1924,7 +1869,6 @@ const styles = StyleSheet.create({
 		justifyContent: 'space-between',
 		alignItems: 'center',
 		marginBottom: 12,
-		paddingHorizontal: 20,
 	},
 	viewAllText: {
 		fontSize: 14,
@@ -1932,7 +1876,6 @@ const styles = StyleSheet.create({
 		color: PRIMARY_BLUE,
 	},
 	reviewsList: {
-		paddingHorizontal: 20,
 		gap: 12,
 	},
 	reviewCard: {

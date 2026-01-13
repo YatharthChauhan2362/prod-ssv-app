@@ -149,34 +149,27 @@ export default function ReviewsDisplayScreen() {
 	};
 
 	return (
-		<View style={[styles.container, { paddingTop: insets.top }]}>
+		<View style={styles.container}>
 			{/* Header */}
-			<View style={styles.header}>
+			<View style={[styles.header, { paddingTop: insets.top + 12 }]}>
 				<TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-					<View style={styles.backButtonContainer}>
-						<Ionicons name="arrow-back" size={24} color={WHITE} />
-					</View>
+					<Ionicons name="arrow-back" size={24} color={WHITE} />
 				</TouchableOpacity>
-				<View style={styles.headerTitleContainer}>
-					<Text style={styles.title}>Reviews</Text>
-				</View>
+				<Text style={styles.headerTitle}>Reviews</Text>
 				<TouchableOpacity
 					style={styles.notificationButton}
 					onPress={() => {
 						(navigation as any).navigate('Course', { screen: 'Notifications' });
 					}}
-					activeOpacity={0.7}
 				>
-					<View style={styles.notificationButtonContainer}>
-						<Ionicons name="notifications-outline" size={22} color={WHITE} />
-						{notificationCount > 0 && (
-							<View style={styles.notificationBadge}>
-								<Text style={styles.notificationBadgeText}>
-									{notificationCount > 99 ? '99+' : notificationCount.toString()}
-								</Text>
-							</View>
-						)}
-					</View>
+					<Ionicons name="notifications-outline" size={20} color={WHITE} />
+					{notificationCount > 0 && (
+						<View style={styles.notificationBadge}>
+							<Text style={styles.notificationBadgeText}>
+								{notificationCount > 99 ? '99+' : notificationCount.toString()}
+							</Text>
+						</View>
+					)}
 				</TouchableOpacity>
 			</View>
 
@@ -230,7 +223,6 @@ const styles = StyleSheet.create({
 		flexDirection: 'row',
 		alignItems: 'center',
 		paddingHorizontal: 20,
-		paddingTop: 12,
 		paddingBottom: 16,
 		backgroundColor: PRIMARY_BLUE,
 		borderTopLeftRadius: 0,
@@ -244,42 +236,21 @@ const styles = StyleSheet.create({
 		elevation: 6,
 	},
 	backButton: {
-		width: 44,
-		height: 44,
-		justifyContent: 'center',
-		alignItems: 'center',
-	},
-	backButtonContainer: {
 		width: 40,
 		height: 40,
-		borderRadius: 12,
-		backgroundColor: 'rgba(255, 255, 255, 0.2)',
 		justifyContent: 'center',
 		alignItems: 'center',
 	},
-	headerTitleContainer: {
+	headerTitle: {
 		flex: 1,
-		alignItems: 'center',
-		justifyContent: 'center',
-	},
-	title: {
 		fontSize: 20,
 		fontWeight: '700',
 		color: WHITE,
 		textAlign: 'center',
 	},
 	notificationButton: {
-		width: 44,
-		height: 44,
-		justifyContent: 'center',
-		alignItems: 'center',
-		position: 'relative',
-	},
-	notificationButtonContainer: {
 		width: 40,
 		height: 40,
-		borderRadius: 12,
-		backgroundColor: 'rgba(255, 255, 255, 0.2)',
 		justifyContent: 'center',
 		alignItems: 'center',
 		position: 'relative',
@@ -310,7 +281,7 @@ const styles = StyleSheet.create({
 	},
 	scrollContent: {
 		padding: 16,
-		paddingBottom: 32,
+		paddingBottom: 120, // Extra padding to account for tab bar and safe area
 	},
 	loadingContainer: {
 		flex: 1,

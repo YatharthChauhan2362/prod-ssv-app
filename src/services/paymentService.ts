@@ -3,6 +3,13 @@
  * Handles Razorpay payment integration
  */
 
+import {
+	getCached,
+	setCached,
+	CACHE_KEYS,
+	CACHE_DURATION,
+} from './cacheService';
+
 const PAYMENT_API_URL = process.env.EXPO_PUBLIC_PAYMENT_API_URL || '';
 
 export interface PaymentOrder {
@@ -98,6 +105,36 @@ export async function verifyPayment(
  */
 export async function getUserPayments(studentId: string): Promise<any[]> {
 	try {
+		const cacheKey = CACHE_KEYS.USER_PAYMENTS(studentId);
+		
+		// Try cache first
+		const cached = await getCached<any[]>(cacheKey, CACHE_DURATION.PAYMENTS);
+		if (cached) {
+			// Refresh in background
+			(async () => {
+				try {
+					const fresh = await getUserPaymentsFresh(studentId);
+					await setCached(cacheKey, fresh);
+				} catch (error) {
+					console.error('Error refreshing payments in background:', error);
+				}
+			})();
+			return cached;
+		}
+
+		// No cache, fetch fresh
+		return await getUserPaymentsFresh(studentId);
+	} catch (error: any) {
+		console.error('Error getting user payments:', error);
+		return [];
+	}
+}
+
+/**
+ * Get user payments fresh from API (internal function)
+ */
+async function getUserPaymentsFresh(studentId: string): Promise<any[]> {
+	try {
 		const response = await fetch(PAYMENT_API_URL, {
 			method: 'POST',
 			headers: {
@@ -112,11 +149,17 @@ export async function getUserPayments(studentId: string): Promise<any[]> {
 		const data = await response.json();
 
 		if (data.success) {
-			return data.payments || [];
+			const payments = data.payments || [];
+			
+			// Cache the results
+			const cacheKey = CACHE_KEYS.USER_PAYMENTS(studentId);
+			await setCached(cacheKey, payments);
+			
+			return payments;
 		}
 		return [];
 	} catch (error: any) {
-		console.error('Error getting user payments:', error);
+		console.error('Error getting user payments fresh:', error);
 		return [];
 	}
 }
@@ -129,11 +172,28 @@ export async function hasUserPaidForCourse(
 	courseId: string
 ): Promise<boolean> {
 	try {
+		// Check cache for paid courses list
+		const paidCoursesKey = CACHE_KEYS.PAID_COURSES(studentId);
+		const cachedPaidCourses = await getCached<Set<string>>(paidCoursesKey, CACHE_DURATION.PAID_COURSES);
+		
+		if (cachedPaidCourses) {
+			return cachedPaidCourses.has(courseId);
+		}
+
+		// No cache, check from payments
 		const payments = await getUserPayments(studentId);
-		return payments.some(
-			(payment) =>
-				payment.courseId === courseId && payment.status === 'success'
-		);
+		const paidSet = new Set<string>();
+		
+		payments.forEach((payment) => {
+			if (payment.status === 'success' && payment.courseId) {
+				paidSet.add(payment.courseId);
+			}
+		});
+		
+		// Cache the paid courses set
+		await setCached(paidCoursesKey, paidSet);
+		
+		return paidSet.has(courseId);
 	} catch (error) {
 		console.error('Error checking payment status:', error);
 		return false;

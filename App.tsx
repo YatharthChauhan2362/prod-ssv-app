@@ -3,6 +3,7 @@ import { NavigationContainer, NavigationContainerRef } from '@react-navigation/n
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { View, ActivityIndicator, StyleSheet, AppState, AppStateStatus, Platform } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './src/lib/supabase';
@@ -48,8 +49,13 @@ import AdminSecurityScreen from './src/screens/admin/AdminSecurityScreen';
 import ChapterSelectionScreen from './src/screens/ChapterSelectionScreen';
 import ReviewScreen from './src/screens/ReviewScreen';
 import ReviewsDisplayScreen from './src/screens/ReviewsDisplayScreen';
+import AIChatbotScreen from './src/screens/AIChatbotScreen';
+import StudyPlanScreen from './src/screens/StudyPlanScreen';
+import AIMenuScreen from './src/screens/AIMenuScreen';
+import AIChatbotButton from './src/components/AIChatbotButton';
 import CustomTabBar from './src/components/TabBar';
 import { syncProfileFromAuth } from './src/utils/auth';
+import { preloadAllData } from './src/services/preloadService';
 
 const ONBOARDING_KEY = '@ssv_onboarding_completed';
 
@@ -170,6 +176,13 @@ export default function App() {
 					try {
 						const userData = JSON.parse(authUser);
 						setUserRole(userData.role || 'user');
+						
+						// Preload all data for authenticated user
+						if (userData.role !== 'admin') {
+							preloadAllData(userData.standard, userData.studentId).catch(err => {
+								console.error('Error preloading data on app init:', err);
+							});
+						}
 					} catch {
 						setUserRole('user');
 					}
@@ -271,8 +284,9 @@ export default function App() {
 	}
 
 	return (
-		<View style={{ flex: 1, backgroundColor: '#F0F7FF' }}>
-			<NavigationContainer ref={navigationRef}>
+		<SafeAreaProvider>
+			<View style={{ flex: 1, backgroundColor: '#F0F7FF' }}>
+				<NavigationContainer ref={navigationRef}>
 				{isAuthed && appState === 'authenticated' ? (
 					userRole === 'admin' ? (
 						<AdminStackNavigator onLogout={handleLogout} />
@@ -294,6 +308,13 @@ export default function App() {
 											try {
 												const userData = JSON.parse(authUser);
 												setUserRole(userData.role || 'user');
+												
+												// Preload all data after login
+												if (userData.role !== 'admin') {
+													preloadAllData(userData.standard, userData.studentId).catch(err => {
+														console.error('Error preloading data after login:', err);
+													});
+												}
 											} catch {
 												setUserRole('user');
 											}
@@ -405,7 +426,8 @@ export default function App() {
 					</AuthStack.Navigator>
 				)}
 			</NavigationContainer>
-		</View>
+			</View>
+		</SafeAreaProvider>
 	);
 }
 
@@ -421,6 +443,8 @@ const styles = StyleSheet.create({
 const Tab = createBottomTabNavigator();
 const CourseStack = createNativeStackNavigator();
 const NotesStack = createNativeStackNavigator();
+const AIStack = createNativeStackNavigator();
+const HomeStack = createNativeStackNavigator();
 const AdminStack = createNativeStackNavigator();
 
 // Student Navigation (Home, Course, Live, Notes)
@@ -455,9 +479,48 @@ function CourseStackNavigator() {
 					<UserGuideScreen onBack={() => navigation.goBack()} />
 				)}
 			</CourseStack.Screen>
-			<CourseStack.Screen name="Review" component={ReviewScreen} />
-			<CourseStack.Screen name="ReviewsDisplay" component={ReviewsDisplayScreen} />
+			<CourseStack.Screen 
+				name="Review" 
+				component={ReviewScreen}
+				options={{ 
+					headerShown: false,
+					gestureEnabled: true,
+				}}
+			/>
+			<CourseStack.Screen 
+				name="ReviewsDisplay" 
+				component={ReviewsDisplayScreen}
+				options={{ 
+					headerShown: false,
+					gestureEnabled: true,
+					presentation: 'card',
+					animation: 'slide_from_right',
+				}}
+			/>
+			<CourseStack.Screen name="AIChatbot" component={AIChatbotScreen} />
+			<CourseStack.Screen name="StudyPlan" component={StudyPlanScreen} />
 		</CourseStack.Navigator>
+	);
+}
+
+// Home Stack Navigator
+function HomeStackNavigator({ onLogout }: { onLogout?: () => void }) {
+	return (
+		<HomeStack.Navigator screenOptions={{ headerShown: false }}>
+			<HomeStack.Screen name="HomeMain">
+				{() => <HomeScreen onLogout={onLogout} />}
+			</HomeStack.Screen>
+			<HomeStack.Screen 
+				name="ReviewsDisplay" 
+				component={ReviewsDisplayScreen}
+				options={{ 
+					headerShown: false,
+					gestureEnabled: true,
+					presentation: 'card',
+					animation: 'slide_from_right',
+				}}
+			/>
+		</HomeStack.Navigator>
 	);
 }
 
@@ -471,39 +534,60 @@ function NotesStackNavigator() {
 	);
 }
 
+// AI Stack Navigator
+function AIStackNavigator() {
+	return (
+		<AIStack.Navigator screenOptions={{ headerShown: false }}>
+			<AIStack.Screen name="AIMenu" component={AIMenuScreen} />
+			<AIStack.Screen name="AIChatbot" component={AIChatbotScreen} />
+			<AIStack.Screen name="StudyPlan" component={StudyPlanScreen} />
+		</AIStack.Navigator>
+	);
+}
+
 function StudentTabNavigator({ onLogout }: StudentTabNavigatorProps) {
 	return (
-		<Tab.Navigator
-			screenOptions={({ route }) => ({
-				headerShown: false,
-				tabBarIcon: ({ focused, color, size }) => {
-					let iconName: React.ComponentProps<typeof Ionicons>['name'] = 'ellipse';
-					switch (route.name) {
-						case 'Home':
-							iconName = focused ? 'home' : 'home-outline';
-							break;
-						case 'Course':
-							iconName = focused ? 'list' : 'list-outline';
-							break;
-						case 'Notes':
-							iconName = focused ? 'document-text' : 'document-text-outline';
-							break;
+		<View style={{ flex: 1 }}>
+			<Tab.Navigator
+				screenOptions={({ route }) => ({
+					headerShown: false,
+					tabBarIcon: ({ focused, color, size }) => {
+						let iconName: React.ComponentProps<typeof Ionicons>['name'] = 'ellipse';
+						switch (route.name) {
+							case 'Home':
+								iconName = focused ? 'home' : 'home-outline';
+								break;
+							case 'Course':
+								iconName = focused ? 'list' : 'list-outline';
+								break;
+							case 'Notes':
+								iconName = focused ? 'document-text' : 'document-text-outline';
+								break;
 						case 'WhatsApp':
 							iconName = 'logo-whatsapp';
 							break;
+						case 'AI':
+							iconName = focused ? 'sparkles' : 'sparkles-outline';
+							break;
 					}
 					return <Ionicons name={iconName} size={22} color={color} />;
-				}
-			})}
-			tabBar={(props) => <CustomTabBar {...props} />}
-		>
-			<Tab.Screen name="Home">
-				{() => <HomeScreen onLogout={onLogout} />}
-			</Tab.Screen>
-			<Tab.Screen name="Course" component={CourseStackNavigator} />
-			<Tab.Screen name="Notes" component={NotesStackNavigator} />
-			<Tab.Screen name="WhatsApp" component={WhatsAppScreen} />
-		</Tab.Navigator>
+					}
+				})}
+				tabBar={(props) => <CustomTabBar {...props} />}
+			>
+				<Tab.Screen name="Home" component={() => <HomeStackNavigator onLogout={onLogout} />} />
+				<Tab.Screen name="Course" component={CourseStackNavigator} />
+				<Tab.Screen 
+					name="AI" 
+					component={AIStackNavigator}
+					options={{ tabBarLabel: 'AI' }}
+				/>
+				<Tab.Screen name="Notes" component={NotesStackNavigator} />
+				<Tab.Screen name="WhatsApp" component={WhatsAppScreen} />
+			</Tab.Navigator>
+			{/* Global AI Chatbot Button - appears on all student screens */}
+			<AIChatbotButton />
+		</View>
 	);
 }
 

@@ -158,8 +158,12 @@ export default function CustomTabBar({
 									navigation.navigate(route.name, { screen: 'CourseList' });
 								} else if (route.name === 'Notes') {
 									navigation.navigate(route.name, { screen: 'NotesList' });
+								} else if (route.name === 'AI') {
+									navigation.navigate(route.name, { screen: 'AIMenu' });
+								} else if (route.name === 'Home') {
+									navigation.navigate(route.name, { screen: 'HomeMain' });
 								} else {
-									// For Home and WhatsApp tabs, just navigate to it (they're already the root)
+									// For WhatsApp tab, just navigate to it (it's already the root)
 									navigation.navigate(route.name);
 								}
 							} else {
@@ -168,6 +172,10 @@ export default function CustomTabBar({
 									navigation.navigate(route.name, { screen: 'CourseList' });
 								} else if (route.name === 'Notes') {
 									navigation.navigate(route.name, { screen: 'NotesList' });
+								} else if (route.name === 'AI') {
+									navigation.navigate(route.name, { screen: 'AIMenu' });
+								} else if (route.name === 'Home') {
+									navigation.navigate(route.name, { screen: 'HomeMain' });
 								} else {
 									navigation.navigate(route.name, route.params);
 								}

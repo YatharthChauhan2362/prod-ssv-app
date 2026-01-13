@@ -4,6 +4,12 @@
  */
 
 import { supabase } from '../lib/supabase';
+import {
+	getCached,
+	setCached,
+	CACHE_KEYS,
+	CACHE_DURATION,
+} from './cacheService';
 
 export interface LiveStream {
 	id: string;
@@ -23,6 +29,36 @@ export interface LiveStream {
  */
 export async function fetchCurrentLiveStreams(): Promise<LiveStream[]> {
 	try {
+		const cacheKey = CACHE_KEYS.LIVE_STREAMS;
+		
+		// Try cache first (live streams change frequently, so cache is short)
+		const cached = await getCached<LiveStream[]>(cacheKey, CACHE_DURATION.LIVE_STREAMS);
+		if (cached) {
+			// Refresh in background
+			(async () => {
+				try {
+					const fresh = await fetchCurrentLiveStreamsFresh();
+					await setCached(cacheKey, fresh);
+				} catch (error) {
+					console.error('Error refreshing live streams in background:', error);
+				}
+			})();
+			return cached;
+		}
+
+		// No cache, fetch fresh
+		return await fetchCurrentLiveStreamsFresh();
+	} catch (error) {
+		console.error('Error fetching current live streams:', error);
+		return [];
+	}
+}
+
+/**
+ * Fetch currently live streams fresh from API (internal function)
+ */
+async function fetchCurrentLiveStreamsFresh(): Promise<LiveStream[]> {
+	try {
 		const { data, error } = await supabase
 			.from('live_streams')
 			.select('*')
@@ -34,9 +70,15 @@ export async function fetchCurrentLiveStreams(): Promise<LiveStream[]> {
 			return [];
 		}
 
-		return data || [];
+		const streams = data || [];
+		
+		// Cache the results
+		const cacheKey = CACHE_KEYS.LIVE_STREAMS;
+		await setCached(cacheKey, streams);
+		
+		return streams;
 	} catch (error) {
-		console.error('Error fetching current live streams:', error);
+		console.error('Error fetching current live streams fresh:', error);
 		return [];
 	}
 }
@@ -45,6 +87,36 @@ export async function fetchCurrentLiveStreams(): Promise<LiveStream[]> {
  * Fetch upcoming live streams
  */
 export async function fetchUpcomingLiveStreams(): Promise<LiveStream[]> {
+	try {
+		const cacheKey = CACHE_KEYS.UPCOMING_LIVE_STREAMS;
+		
+		// Try cache first
+		const cached = await getCached<LiveStream[]>(cacheKey, CACHE_DURATION.LIVE_STREAMS);
+		if (cached) {
+			// Refresh in background
+			(async () => {
+				try {
+					const fresh = await fetchUpcomingLiveStreamsFresh();
+					await setCached(cacheKey, fresh);
+				} catch (error) {
+					console.error('Error refreshing upcoming live streams in background:', error);
+				}
+			})();
+			return cached;
+		}
+
+		// No cache, fetch fresh
+		return await fetchUpcomingLiveStreamsFresh();
+	} catch (error) {
+		console.error('Error fetching upcoming live streams:', error);
+		return [];
+	}
+}
+
+/**
+ * Fetch upcoming live streams fresh from API (internal function)
+ */
+async function fetchUpcomingLiveStreamsFresh(): Promise<LiveStream[]> {
 	try {
 		const { data, error } = await supabase
 			.from('live_streams')
@@ -57,9 +129,15 @@ export async function fetchUpcomingLiveStreams(): Promise<LiveStream[]> {
 			return [];
 		}
 
-		return data || [];
+		const streams = data || [];
+		
+		// Cache the results
+		const cacheKey = CACHE_KEYS.UPCOMING_LIVE_STREAMS;
+		await setCached(cacheKey, streams);
+		
+		return streams;
 	} catch (error) {
-		console.error('Error fetching upcoming live streams:', error);
+		console.error('Error fetching upcoming live streams fresh:', error);
 		return [];
 	}
 }

@@ -662,6 +662,7 @@ export default function AdminCoursesScreen({ onLogout }: Props) {
 								setShowSubjectDropdown(!showSubjectDropdown);
 								setShowStandardDropdown(false);
 							}}
+							activeOpacity={0.7}
 						>
 							<Text style={[styles.dropdownText, !subject && styles.placeholder]}>
 								{subject || 'Select Subject'}
@@ -673,22 +674,15 @@ export default function AdminCoursesScreen({ onLogout }: Props) {
 							/>
 						</TouchableOpacity>
 						{showSubjectDropdown && (
-							<View 
-								style={styles.dropdownList}
-								onStartShouldSetResponder={() => true}
-								onMoveShouldSetResponder={() => true}
-							>
+							<View style={styles.dropdownList}>
 								<ScrollView 
 									style={styles.dropdownScrollView}
 									contentContainerStyle={styles.dropdownScrollContent}
-									nestedScrollEnabled={Platform.OS === 'android'}
+									nestedScrollEnabled={true}
 									showsVerticalScrollIndicator={true}
-									keyboardShouldPersistTaps="handled"
-									bounces={Platform.OS === 'ios'}
-									onStartShouldSetResponder={() => true}
-									onMoveShouldSetResponder={() => true}
-									onStartShouldSetResponderCapture={() => true}
-									onMoveShouldSetResponderCapture={() => true}
+									keyboardShouldPersistTaps="always"
+									bounces={false}
+									scrollEnabled={true}
 								>
 									{SUBJECTS.map((sub) => (
 										<TouchableOpacity
@@ -699,6 +693,7 @@ export default function AdminCoursesScreen({ onLogout }: Props) {
 												setShowSubjectDropdown(false);
 											}}
 											activeOpacity={0.7}
+											delayPressIn={0}
 										>
 											<Text style={styles.dropdownItemText}>{sub}</Text>
 										</TouchableOpacity>
@@ -717,6 +712,7 @@ export default function AdminCoursesScreen({ onLogout }: Props) {
 								setShowStandardDropdown(!showStandardDropdown);
 								setShowSubjectDropdown(false);
 							}}
+							activeOpacity={0.7}
 						>
 							<Text style={[styles.dropdownText, !standard && styles.placeholder]}>
 								{standard || 'Select Standard'}
@@ -728,22 +724,15 @@ export default function AdminCoursesScreen({ onLogout }: Props) {
 							/>
 						</TouchableOpacity>
 						{showStandardDropdown && (
-							<View 
-								style={styles.dropdownList}
-								onStartShouldSetResponder={() => true}
-								onMoveShouldSetResponder={() => true}
-							>
+							<View style={styles.dropdownList}>
 								<ScrollView 
 									style={styles.dropdownScrollView}
 									contentContainerStyle={styles.dropdownScrollContent}
-									nestedScrollEnabled={Platform.OS === 'android'}
+									nestedScrollEnabled={true}
 									showsVerticalScrollIndicator={true}
-									keyboardShouldPersistTaps="handled"
-									bounces={Platform.OS === 'ios'}
-									onStartShouldSetResponder={() => true}
-									onMoveShouldSetResponder={() => true}
-									onStartShouldSetResponderCapture={() => true}
-									onMoveShouldSetResponderCapture={() => true}
+									keyboardShouldPersistTaps="always"
+									bounces={false}
+									scrollEnabled={true}
 								>
 									{STANDARDS.map((std) => (
 										<TouchableOpacity
@@ -754,6 +743,7 @@ export default function AdminCoursesScreen({ onLogout }: Props) {
 												setShowStandardDropdown(false);
 											}}
 											activeOpacity={0.7}
+											delayPressIn={0}
 										>
 											<Text style={styles.dropdownItemText}>{std}</Text>
 										</TouchableOpacity>
@@ -1030,9 +1020,9 @@ const styles = StyleSheet.create({
 	},
 	dropdownScrollView: {
 		maxHeight: 200,
+		flexGrow: 0,
 	},
 	dropdownScrollContent: {
-		flexGrow: 0,
 		paddingVertical: 4,
 	},
 	dropdownItem: {

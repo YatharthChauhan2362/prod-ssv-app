@@ -14,6 +14,7 @@ import { WebView } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import ModernLoading from '../components/ModernLoading';
 import ModernDownloadIcon from '../components/ModernDownloadIcon';
 
@@ -30,17 +31,39 @@ export default function PDFViewerScreen() {
 	
 	const [loading, setLoading] = useState(true);
 	const [downloading, setDownloading] = useState(false);
+	const [zoomLevel, setZoomLevel] = useState(1.0);
+	const MIN_ZOOM = 0.5;
+	const MAX_ZOOM = 3.0;
+	const ZOOM_STEP = 0.25;
 
-	const loadUserProfile = async () => {
-		try {
-			const authUser = await AsyncStorage.getItem('@auth_user');
-			if (authUser) {
-				const user = JSON.parse(authUser);
-				setUserProfile(user);
-			}
-		} catch (error) {
-			console.error('Error loading user profile:', error);
+	const handleZoomIn = () => {
+		if (zoomLevel < MAX_ZOOM) {
+			const newZoom = Math.min(zoomLevel + ZOOM_STEP, MAX_ZOOM);
+			setZoomLevel(newZoom);
+			webViewRef.current?.injectJavaScript(`
+				document.body.style.zoom = ${newZoom};
+				true;
+			`);
 		}
+	};
+
+	const handleZoomOut = () => {
+		if (zoomLevel > MIN_ZOOM) {
+			const newZoom = Math.max(zoomLevel - ZOOM_STEP, MIN_ZOOM);
+			setZoomLevel(newZoom);
+			webViewRef.current?.injectJavaScript(`
+				document.body.style.zoom = ${newZoom};
+				true;
+			`);
+		}
+	};
+
+	const handleResetZoom = () => {
+		setZoomLevel(1.0);
+		webViewRef.current?.injectJavaScript(`
+			document.body.style.zoom = 1.0;
+			true;
+		`);
 	};
 
 	// Convert Google Drive download URL to preview URL for in-app viewing
@@ -158,7 +181,14 @@ export default function PDFViewerScreen() {
 				source={{ uri: previewUrl }}
 				style={styles.webview}
 				onLoadStart={() => setLoading(true)}
-				onLoadEnd={() => setLoading(false)}
+				onLoadEnd={() => {
+					setLoading(false);
+					// Set initial zoom level
+					webViewRef.current?.injectJavaScript(`
+						document.body.style.zoom = ${zoomLevel};
+						true;
+					`);
+				}}
 				onError={(syntheticEvent) => {
 					const { nativeEvent } = syntheticEvent;
 					console.error('WebView error:', nativeEvent);
@@ -169,6 +199,13 @@ export default function PDFViewerScreen() {
 				domStorageEnabled={true}
 				startInLoadingState={true}
 				scalesPageToFit={true}
+				showsHorizontalScrollIndicator={true}
+				showsVerticalScrollIndicator={true}
+				bounces={false}
+				scrollEnabled={true}
+				allowsInlineMediaPlayback={true}
+				mediaPlaybackRequiresUserAction={false}
+				allowsFullscreenVideo={false}
 				onShouldStartLoadWithRequest={(request) => {
 					const url = request.url || '';
 					// Block any attempts to open in new window/tab
@@ -192,6 +229,18 @@ export default function PDFViewerScreen() {
 				}}
 				injectedJavaScript={`
 					(function() {
+						// Set initial zoom
+						document.body.style.zoom = ${zoomLevel};
+						
+						// Enable pinch-to-zoom
+						var viewport = document.querySelector('meta[name="viewport"]');
+						if (!viewport) {
+							viewport = document.createElement('meta');
+							viewport.name = 'viewport';
+							document.head.appendChild(viewport);
+						}
+						viewport.content = 'width=device-width, initial-scale=${zoomLevel}, maximum-scale=${MAX_ZOOM}, minimum-scale=${MIN_ZOOM}, user-scalable=yes';
+						
 						// Override window.open to prevent new tabs
 						window.open = function() {
 							return null;
@@ -306,6 +355,38 @@ export default function PDFViewerScreen() {
 					true;
 				`}
 			/>
+
+			{/* Zoom Controls */}
+			<View style={[styles.zoomControls, { bottom: insets.bottom + 20 }]}>
+				<TouchableOpacity
+					style={[styles.zoomButton, zoomLevel <= MIN_ZOOM && styles.zoomButtonDisabled]}
+					onPress={handleZoomOut}
+					disabled={zoomLevel <= MIN_ZOOM}
+					activeOpacity={0.7}
+				>
+					<Ionicons name="remove-outline" size={24} color={zoomLevel <= MIN_ZOOM ? '#9CA3AF' : '#FFFFFF'} />
+				</TouchableOpacity>
+				<View style={styles.zoomLevelContainer}>
+					<Text style={styles.zoomLevelText}>{Math.round(zoomLevel * 100)}%</Text>
+				</View>
+				<TouchableOpacity
+					style={[styles.zoomButton, zoomLevel >= MAX_ZOOM && styles.zoomButtonDisabled]}
+					onPress={handleZoomIn}
+					disabled={zoomLevel >= MAX_ZOOM}
+					activeOpacity={0.7}
+				>
+					<Ionicons name="add-outline" size={24} color={zoomLevel >= MAX_ZOOM ? '#9CA3AF' : '#FFFFFF'} />
+				</TouchableOpacity>
+				{zoomLevel !== 1.0 && (
+					<TouchableOpacity
+						style={styles.zoomResetButton}
+						onPress={handleResetZoom}
+						activeOpacity={0.7}
+					>
+						<Ionicons name="refresh-outline" size={20} color="#FFFFFF" />
+					</TouchableOpacity>
+				)}
+			</View>
 		</View>
 	);
 }
@@ -383,5 +464,52 @@ const styles = StyleSheet.create({
 		marginTop: 12,
 		fontSize: 14,
 		color: '#6B7280',
+	},
+	zoomControls: {
+		position: 'absolute',
+		right: 20,
+		bottom: 100,
+		backgroundColor: 'rgba(78, 135, 255, 0.95)',
+		borderRadius: 12,
+		padding: 8,
+		flexDirection: 'row',
+		alignItems: 'center',
+		shadowColor: '#000',
+		shadowOffset: { width: 0, height: 4 },
+		shadowOpacity: 0.3,
+		shadowRadius: 8,
+		elevation: 8,
+	},
+	zoomButton: {
+		width: 40,
+		height: 40,
+		justifyContent: 'center',
+		alignItems: 'center',
+		backgroundColor: 'rgba(255, 255, 255, 0.2)',
+		borderRadius: 8,
+		marginHorizontal: 4,
+	},
+	zoomButtonDisabled: {
+		opacity: 0.5,
+	},
+	zoomLevelContainer: {
+		minWidth: 50,
+		alignItems: 'center',
+		justifyContent: 'center',
+		paddingHorizontal: 8,
+	},
+	zoomLevelText: {
+		color: '#FFFFFF',
+		fontSize: 14,
+		fontWeight: '600',
+	},
+	zoomResetButton: {
+		width: 40,
+		height: 40,
+		justifyContent: 'center',
+		alignItems: 'center',
+		backgroundColor: 'rgba(255, 255, 255, 0.2)',
+		borderRadius: 8,
+		marginLeft: 4,
 	},
 });

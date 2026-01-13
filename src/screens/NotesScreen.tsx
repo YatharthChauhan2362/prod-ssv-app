@@ -640,13 +640,12 @@ export default function NotesScreen() {
 												styles.sideMenuItem,
 												isActive && styles.sideMenuItemActive,
 											]}
-											onPressIn={() => setActiveMenuItem(item.id)}
-											onPressOut={() => setActiveMenuItem(null)}
 											onPress={() => {
 												setActiveMenuItem(null);
 												item.onPress();
 											}}
-											activeOpacity={1}
+											activeOpacity={0.7}
+											delayPressIn={0}
 										>
 											<Text style={[
 												styles.sideMenuItemText,
@@ -670,10 +669,9 @@ export default function NotesScreen() {
 									styles.sideMenuLogout,
 									activeMenuItem === 'logout' && styles.sideMenuLogoutActive,
 								]}
-								onPressIn={() => setActiveMenuItem('logout')}
-								onPressOut={() => setActiveMenuItem(null)}
 								onPress={handleLogout}
-								activeOpacity={1}
+								activeOpacity={0.7}
+								delayPressIn={0}
 							>
 								<Text style={styles.sideMenuLogoutText}>Logout</Text>
 							</TouchableOpacity>

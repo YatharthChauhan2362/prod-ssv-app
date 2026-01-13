@@ -48,7 +48,7 @@ export async function setCached<T>(key: string, data: T): Promise<void> {
 	try {
 		const entry: CacheEntry<T> = {
 			data,
-			timestamp: Date.now()
+			timestamp: Date.now(),
 		};
 		await AsyncStorage.setItem(`${CACHE_PREFIX}${key}`, JSON.stringify(entry));
 	} catch (error) {

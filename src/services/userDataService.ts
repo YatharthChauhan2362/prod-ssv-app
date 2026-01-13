@@ -4,6 +4,13 @@
  * Creates sub-sheets automatically as needed
  */
 
+import {
+	getCached,
+	setCached,
+	CACHE_KEYS,
+	CACHE_DURATION,
+} from './cacheService';
+
 const API_URL = process.env.EXPO_PUBLIC_SSV_STUDENTS_API_URL;
 
 export interface VideoProgress {
@@ -96,6 +103,36 @@ export async function saveDownloadRecord(
  */
 export async function getUserProgress(studentId: string): Promise<VideoProgress[]> {
 	try {
+		const cacheKey = CACHE_KEYS.USER_PROGRESS(studentId);
+		
+		// Try cache first
+		const cached = await getCached<VideoProgress[]>(cacheKey, CACHE_DURATION.USER_PROGRESS);
+		if (cached) {
+			// Refresh in background
+			(async () => {
+				try {
+					const fresh = await getUserProgressFresh(studentId);
+					await setCached(cacheKey, fresh);
+				} catch (error) {
+					console.error('Error refreshing user progress in background:', error);
+				}
+			})();
+			return cached;
+		}
+
+		// No cache, fetch fresh
+		return await getUserProgressFresh(studentId);
+	} catch (error) {
+		console.error('Error getting user progress:', error);
+		return [];
+	}
+}
+
+/**
+ * Get user progress fresh from API (internal function)
+ */
+async function getUserProgressFresh(studentId: string): Promise<VideoProgress[]> {
+	try {
 		if (!API_URL) {
 			console.error('API URL not configured');
 			return [];
@@ -113,9 +150,15 @@ export async function getUserProgress(studentId: string): Promise<VideoProgress[
 		});
 
 		const data = await response.json();
-		return data.success ? (data.progress || []) : [];
+		const progress = data.success ? (data.progress || []) : [];
+		
+		// Cache the results
+		const cacheKey = CACHE_KEYS.USER_PROGRESS(studentId);
+		await setCached(cacheKey, progress);
+		
+		return progress;
 	} catch (error) {
-		console.error('Error getting user progress:', error);
+		console.error('Error getting user progress fresh:', error);
 		return [];
 	}
 }
@@ -124,6 +167,36 @@ export async function getUserProgress(studentId: string): Promise<VideoProgress[
  * Get user downloads from backend
  */
 export async function getUserDownloads(studentId: string): Promise<DownloadRecord[]> {
+	try {
+		const cacheKey = CACHE_KEYS.USER_DOWNLOADS(studentId);
+		
+		// Try cache first
+		const cached = await getCached<DownloadRecord[]>(cacheKey, CACHE_DURATION.USER_DOWNLOADS);
+		if (cached) {
+			// Refresh in background
+			(async () => {
+				try {
+					const fresh = await getUserDownloadsFresh(studentId);
+					await setCached(cacheKey, fresh);
+				} catch (error) {
+					console.error('Error refreshing user downloads in background:', error);
+				}
+			})();
+			return cached;
+		}
+
+		// No cache, fetch fresh
+		return await getUserDownloadsFresh(studentId);
+	} catch (error) {
+		console.error('Error getting user downloads:', error);
+		return [];
+	}
+}
+
+/**
+ * Get user downloads fresh from API (internal function)
+ */
+async function getUserDownloadsFresh(studentId: string): Promise<DownloadRecord[]> {
 	try {
 		if (!API_URL) {
 			console.error('API URL not configured');
@@ -142,9 +215,15 @@ export async function getUserDownloads(studentId: string): Promise<DownloadRecor
 		});
 
 		const data = await response.json();
-		return data.success ? (data.downloads || []) : [];
+		const downloads = data.success ? (data.downloads || []) : [];
+		
+		// Cache the results
+		const cacheKey = CACHE_KEYS.USER_DOWNLOADS(studentId);
+		await setCached(cacheKey, downloads);
+		
+		return downloads;
 	} catch (error) {
-		console.error('Error getting user downloads:', error);
+		console.error('Error getting user downloads fresh:', error);
 		return [];
 	}
 }

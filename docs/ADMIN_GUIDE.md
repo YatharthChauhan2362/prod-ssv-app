@@ -327,6 +327,26 @@ Notifications are automatically created when:
 ✅ **Background Updates**: Fresh data updates automatically  
 ✅ **Parallel Loading**: Multiple operations run simultaneously  
 ✅ **Smart Caching**: Data persists across sessions  
+✅ **Reviews Management**: View and manage student reviews  
+✅ **AI Features**: AI chatbot and study plan features available to users  
+
+---
+
+## 🆕 Recent Updates
+
+### User-Facing Features (January 2025)
+- **AI Integration**: Added SSV AI Chatbot and AI Study Plan Generator
+- **Reviews System**: Students can view and submit reviews
+- **PDF Zoom**: Enhanced PDF viewer with zoom in/out controls
+- **Navigation Improvements**: New AI tab in bottom navigation
+- **UI Consistency**: Unified header design across all screens
+- **Quick Access**: Enhanced Quick Access section on Home screen
+
+### Technical Improvements
+- **Home Stack Navigator**: Improved navigation structure
+- **Better Tab Highlighting**: Enhanced bottom tab navigation
+- **Performance**: Continued optimization for faster loading
+- **Error Handling**: Improved error handling and user feedback
 
 ---
 

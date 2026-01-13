@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
 	View,
 	Text,
@@ -144,10 +144,28 @@ const guideSections = [
 
 export default function AdminGuideScreen({ onBack }: Props) {
 	const insets = useSafeAreaInsets();
+	const scrollViewRef = useRef<ScrollView>(null);
+	const sectionPositions = useRef<{ [key: string]: number }>({});
 	const [expandedSection, setExpandedSection] = useState<string | null>('dashboard');
 
+	const handleSectionLayout = (sectionId: string, event: any) => {
+		const { y } = event.nativeEvent.layout;
+		sectionPositions.current[sectionId] = y;
+	};
+
 	const toggleSection = (sectionId: string) => {
-		setExpandedSection(expandedSection === sectionId ? null : sectionId);
+		const wasExpanded = expandedSection === sectionId;
+		setExpandedSection(wasExpanded ? null : sectionId);
+		
+		// Scroll to the section after a brief delay to allow state update
+		if (!wasExpanded) {
+			setTimeout(() => {
+				const position = sectionPositions.current[sectionId];
+				if (position !== undefined && scrollViewRef.current) {
+					scrollViewRef.current.scrollTo({ y: position - 20, animated: true });
+				}
+			}, 150);
+		}
 	};
 
 	const renderContent = (content: any[]) => {
@@ -189,7 +207,11 @@ export default function AdminGuideScreen({ onBack }: Props) {
 				<View style={{ width: 40 }} />
 			</View>
 
-			<ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
+			<ScrollView 
+				ref={scrollViewRef}
+				style={styles.scrollView} 
+				contentContainerStyle={styles.scrollContent}
+			>
 				<View style={styles.introSection}>
 					<Ionicons name="shield-checkmark-outline" size={48} color="#4E87FF" />
 					<Text style={styles.introTitle}>Admin Guide</Text>
@@ -201,7 +223,11 @@ export default function AdminGuideScreen({ onBack }: Props) {
 				{guideSections.map((section) => {
 					const isExpanded = expandedSection === section.id;
 					return (
-						<View key={section.id} style={styles.sectionCard}>
+						<View 
+							key={section.id} 
+							style={styles.sectionCard}
+							onLayout={(event) => handleSectionLayout(section.id, event)}
+						>
 							<TouchableOpacity
 								style={styles.sectionHeader}
 								onPress={() => toggleSection(section.id)}
