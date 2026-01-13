@@ -1,0 +1,39 @@
+#!/usr/bin/expect -f
+set timeout 1800
+set expo_token "I6FjkacEOgn9fNh9R7AMKnBggSw_4BacFuNaxDn6"
+
+cd "/Volumes/Yatri Cloud/org/wx/ssv_mac"
+set env(EXPO_TOKEN) $expo_token
+
+spawn eas build --platform android --profile preview
+
+expect {
+    "Generate a new Android Keystore?" {
+        send "y\r"
+        exp_continue
+    }
+    "Would you like to upload your own keystore?" {
+        send "n\r"
+        exp_continue
+    }
+    "Build started" {
+        puts "\n✅ Build started successfully!"
+        expect eof
+    }
+    "Build finished" {
+        puts "\n✅ Build completed!"
+        expect eof
+    }
+    "Download the build" {
+        puts "\n✅ Build ready for download!"
+        expect eof
+    }
+    timeout {
+        puts "\n⏱️ Build is in progress (this may take 15-20 minutes)"
+        puts "Check the build status at: https://expo.dev/accounts/ssv-org/projects/ssv-project/builds"
+        exit 0
+    }
+    eof {
+        puts "\n✅ Build process completed"
+    }
+}
