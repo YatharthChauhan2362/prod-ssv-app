@@ -16,11 +16,11 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const PRIMARY_BLUE = '#4E87FF';
+const PRIMARY_ORANGE = '#F97316';
 const WHITE = '#FFFFFF';
 const TEXT_PRIMARY = '#111827';
 const TEXT_SECONDARY = '#6B7280';
-const BG_LIGHT = '#F8FAFC';
+const BG_LIGHT = '#FFF7ED';
 
 interface UserProfile {
 	studentId?: string;
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 		justifyContent: 'center',
 		gap: 8,
-		backgroundColor: PRIMARY_BLUE,
+		backgroundColor: PRIMARY_ORANGE,
 		borderRadius: 12,
 		padding: 16,
 		marginTop: 8,

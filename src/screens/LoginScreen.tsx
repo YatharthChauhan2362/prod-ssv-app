@@ -118,7 +118,7 @@ export default function LoginScreen({ onLoggedIn, onBack, onCreateAccount }: Pro
 				}
 			} catch (fetchError: any) {
 				clearTimeout(timeoutId);
-				
+
 				// Handle specific error types
 				if (fetchError.name === 'AbortError') {
 					setError('Request timeout. Please check your internet connection and try again.');
@@ -164,116 +164,118 @@ export default function LoginScreen({ onLoggedIn, onBack, onCreateAccount }: Pro
 				</TouchableOpacity>
 
 				<Text style={styles.title}>SSV Student Login</Text>
-			<Text style={styles.subtitle}>
-				Enter your Student ID or Email and password
-			</Text>
-
-			{error ? <Text style={styles.errorText}>{error}</Text> : null}
-
-			<View style={styles.inputContainer}>
-				<Ionicons name="person-outline" size={20} color="#6B7280" style={styles.inputIcon} />
-				<TextInput
-					placeholder="Student ID or Email"
-					style={styles.input}
-					value={studentId}
-					onChangeText={(text) => {
-						setStudentId(text);
-						setError('');
-					}}
-					editable={!loading}
-					autoCapitalize="none"
-				/>
-			</View>
-
-			<View style={styles.inputContainer}>
-				<Ionicons name="lock-closed-outline" size={20} color="#6B7280" style={styles.inputIcon} />
-				<TextInput
-					placeholder="Password"
-					style={styles.input}
-					secureTextEntry={!showPassword}
-					value={password}
-					onChangeText={(text) => {
-						setPassword(text);
-						setError('');
-					}}
-					editable={!loading}
-				/>
-				<TouchableOpacity
-					onPress={() => setShowPassword(!showPassword)}
-					style={styles.eyeIcon}
-				>
-					<Ionicons
-						name={showPassword ? 'eye-outline' : 'eye-off-outline'}
-						size={20}
-						color="#6B7280"
-					/>
-				</TouchableOpacity>
-			</View>
-
-			<View style={styles.optionsRow}>
-				<TouchableOpacity
-					style={styles.checkboxContainer}
-					onPress={() => setRememberMe(!rememberMe)}
-					disabled={loading}
-				>
-					<View style={[styles.checkbox, rememberMe && styles.checkboxChecked]}>
-						{rememberMe && <Ionicons name="checkmark" size={16} color="#FFFFFF" />}
-					</View>
-					<Text style={styles.checkboxLabel}>Remember me</Text>
-				</TouchableOpacity>
-
-				<TouchableOpacity onPress={handleForgotPassword} disabled={loading}>
-					<Text style={styles.forgotText}>Forgot Password?</Text>
-				</TouchableOpacity>
-			</View>
-
-			<TouchableOpacity
-				style={[
-					styles.primaryBtn,
-					(!studentId.trim() || !password.trim() || loading) && styles.primaryBtnDisabled,
-				]}
-				onPress={handleLogin}
-				disabled={!studentId.trim() || !password.trim() || loading}
-			>
-				{loading ? (
-					<ActivityIndicator color="#FFFFFF" />
-				) : (
-					<Text style={styles.primaryText}>Login</Text>
-				)}
-			</TouchableOpacity>
-
-			{onCreateAccount ? (
-				<TouchableOpacity 
-					style={styles.createAccountButton}
-					onPress={onCreateAccount}
-					disabled={loading}
-				>
-					<Text style={styles.createAccountText}>
-						Don't have an account? <Text style={styles.createAccountLink}>Create an account</Text>
-					</Text>
-				</TouchableOpacity>
-			) : (
-				<Text style={styles.footerText}>
-					Don't have credentials? Contact your admin
+				<Text style={styles.subtitle}>
+					Enter your Student ID or Email and password
 				</Text>
-			)}
 
-			{/* Terms and Policy Links */}
-			<View style={styles.termsContainer}>
+				{error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+				<View style={styles.inputContainer}>
+					<Ionicons name="person-outline" size={20} color="#6B7280" style={styles.inputIcon} />
+					<TextInput
+						placeholder="Student ID or Email"
+						placeholderTextColor="#9CA3AF"
+						style={styles.input}
+						value={studentId}
+						onChangeText={(text) => {
+							setStudentId(text);
+							setError('');
+						}}
+						editable={!loading}
+						autoCapitalize="none"
+					/>
+				</View>
+
+				<View style={styles.inputContainer}>
+					<Ionicons name="lock-closed-outline" size={20} color="#6B7280" style={styles.inputIcon} />
+					<TextInput
+						placeholder="Password"
+						placeholderTextColor="#9CA3AF"
+						style={styles.input}
+						secureTextEntry={!showPassword}
+						value={password}
+						onChangeText={(text) => {
+							setPassword(text);
+							setError('');
+						}}
+						editable={!loading}
+					/>
+					<TouchableOpacity
+						onPress={() => setShowPassword(!showPassword)}
+						style={styles.eyeIcon}
+					>
+						<Ionicons
+							name={showPassword ? 'eye-outline' : 'eye-off-outline'}
+							size={20}
+							color="#6B7280"
+						/>
+					</TouchableOpacity>
+				</View>
+
+				<View style={styles.optionsRow}>
+					<TouchableOpacity
+						style={styles.checkboxContainer}
+						onPress={() => setRememberMe(!rememberMe)}
+						disabled={loading}
+					>
+						<View style={[styles.checkbox, rememberMe && styles.checkboxChecked]}>
+							{rememberMe && <Ionicons name="checkmark" size={16} color="#FFFFFF" />}
+						</View>
+						<Text style={styles.checkboxLabel}>Remember me</Text>
+					</TouchableOpacity>
+
+					<TouchableOpacity onPress={handleForgotPassword} disabled={loading}>
+						<Text style={styles.forgotText}>Forgot Password?</Text>
+					</TouchableOpacity>
+				</View>
+
 				<TouchableOpacity
-					onPress={() => (navigation as any).navigate('Terms')}
-					disabled={loading}
+					style={[
+						styles.primaryBtn,
+						(!studentId.trim() || !password.trim() || loading) && styles.primaryBtnDisabled,
+					]}
+					onPress={handleLogin}
+					disabled={!studentId.trim() || !password.trim() || loading}
 				>
-					<Text style={styles.termsLink}>Terms & Conditions</Text>
+					{loading ? (
+						<ActivityIndicator color="#FFFFFF" />
+					) : (
+						<Text style={styles.primaryText}>Login</Text>
+					)}
 				</TouchableOpacity>
-				<Text style={styles.termsSeparator}> • </Text>
-				<TouchableOpacity
-					onPress={() => (navigation as any).navigate('Privacy')}
-					disabled={loading}
-				>
-					<Text style={styles.termsLink}>Privacy Policy					</Text>
-				</TouchableOpacity>
-			</View>
+
+				{onCreateAccount ? (
+					<TouchableOpacity
+						style={styles.createAccountButton}
+						onPress={onCreateAccount}
+						disabled={loading}
+					>
+						<Text style={styles.createAccountText}>
+							Don't have an account? <Text style={styles.createAccountLink}>Create an account</Text>
+						</Text>
+					</TouchableOpacity>
+				) : (
+					<Text style={styles.footerText}>
+						Don't have credentials? Contact your admin
+					</Text>
+				)}
+
+				{/* Terms and Policy Links */}
+				<View style={styles.termsContainer}>
+					<TouchableOpacity
+						onPress={() => (navigation as any).navigate('Terms')}
+						disabled={loading}
+					>
+						<Text style={styles.termsLink}>Terms & Conditions</Text>
+					</TouchableOpacity>
+					<Text style={styles.termsSeparator}> • </Text>
+					<TouchableOpacity
+						onPress={() => (navigation as any).navigate('Privacy')}
+						disabled={loading}
+					>
+						<Text style={styles.termsLink}>Privacy Policy					</Text>
+					</TouchableOpacity>
+				</View>
 			</ScrollView>
 		</KeyboardAvoidingView>
 	);

@@ -15,6 +15,7 @@ import {
 	ActivityIndicator,
 } from 'react-native';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,8 +26,10 @@ import { fetchCourses, type Course } from '../services/courseService';
 import { hasUserPaidForCourse, createPaymentOrder } from '../services/paymentService';
 import { preloadAllData, preloadDataInBackground } from '../services/preloadService';
 import AIChatbotButton from '../components/AIChatbotButton';
+import { useSubject } from '../context/SubjectContext';
 
 const { width } = Dimensions.get('window');
+const menuWidth = Math.min(width * 0.8, 320);
 
 // Match menu bar theme colors
 const PRIMARY_BLUE = '#4E87FF';
@@ -50,10 +53,10 @@ interface UserProfile {
 export default function HomeScreen({ onLogout }: Props) {
 	const navigation = useNavigation();
 	const insets = useSafeAreaInsets();
+	const { setActiveSubject } = useSubject();
 	const [userProfile, setUserProfile] = useState<UserProfile>({});
 	const [showMenu, setShowMenu] = useState(false);
 	const [showProfileMenu, setShowProfileMenu] = useState(false);
-	const menuWidth = Math.min(width * 0.8, 320);
 	const [menuAnimation] = useState(new Animated.Value(-menuWidth));
 	const [activeMenuItem, setActiveMenuItem] = useState<string | null>(null);
 	const [notificationCount, setNotificationCount] = useState(0);
@@ -68,10 +71,10 @@ export default function HomeScreen({ onLogout }: Props) {
 	const [loadingCourses, setLoadingCourses] = useState(false);
 	const [currentCourseIndex, setCurrentCourseIndex] = useState(0);
 	const scrollViewRef = useRef<ScrollView>(null);
-	
+
 	// Define menu items IDs for animations (static array)
 	const menuItemIds = ['courses', 'pdf', 'freeResources', 'testimonial'];
-	const [cardAnimations] = useState(() => 
+	const [cardAnimations] = useState(() =>
 		menuItemIds.reduce((acc, id) => {
 			acc[id] = {
 				scale: new Animated.Value(1),
@@ -88,7 +91,7 @@ export default function HomeScreen({ onLogout }: Props) {
 		loadPaidCourses();
 		loadReviews();
 		loadAllCourses();
-		
+
 		// Preload all data in background for immediate future access
 		(async () => {
 			const authUser = await AsyncStorage.getItem('@auth_user');
@@ -97,7 +100,7 @@ export default function HomeScreen({ onLogout }: Props) {
 				preloadDataInBackground(user.standard, user.studentId);
 			}
 		})();
-		
+
 		// Refresh notification count every 30 seconds
 		const interval = setInterval(loadNotificationCount, 30000);
 		return () => clearInterval(interval);
@@ -172,7 +175,7 @@ export default function HomeScreen({ onLogout }: Props) {
 		try {
 			const authUser = await AsyncStorage.getItem('@auth_user');
 			if (!authUser) return;
-			
+
 			const user = JSON.parse(authUser);
 			const studentId = user.studentId;
 			if (!studentId) return;
@@ -198,7 +201,7 @@ export default function HomeScreen({ onLogout }: Props) {
 				setLoadingCourses(false);
 				return;
 			}
-			
+
 			const user = JSON.parse(authUser);
 			const userStandard = user.standard || '';
 			if (!userStandard) {
@@ -208,7 +211,7 @@ export default function HomeScreen({ onLogout }: Props) {
 
 			setLoadingCourses(true);
 			const courses = await fetchCourses(userStandard);
-			
+
 			// Sort by latest first (by createdAt or updatedAt)
 			const sortedCourses = courses.sort((a, b) => {
 				const aTime = new Date(a.updatedAt || a.createdAt || 0).getTime();
@@ -232,7 +235,7 @@ export default function HomeScreen({ onLogout }: Props) {
 				setLoadingFeaturedCourse(false);
 				return;
 			}
-			
+
 			const user = JSON.parse(authUser);
 			const userStandard = user.standard || '';
 			if (!userStandard) {
@@ -243,13 +246,13 @@ export default function HomeScreen({ onLogout }: Props) {
 			// Try to load cached featured course first for instant display
 			const cacheKey = `@cached_featured_course_${userStandard}`;
 			const cachedData = await AsyncStorage.getItem(cacheKey);
-			
+
 			if (cachedData) {
 				try {
 					const cachedCourse = JSON.parse(cachedData);
 					setFeaturedCourse(cachedCourse);
 					setLoadingFeaturedCourse(false);
-					
+
 					// Continue to fetch fresh data in background
 				} catch (e) {
 					console.error('Error parsing cached featured course:', e);
@@ -261,7 +264,7 @@ export default function HomeScreen({ onLogout }: Props) {
 			// Get last watched course from video progress
 			const progressData = await AsyncStorage.getItem('@video_progress');
 			const progress: Record<string, any> = progressData ? JSON.parse(progressData) : {};
-			
+
 			let lastWatchedCourse: Course | null = null;
 			let maxWatchedTime = 0;
 
@@ -292,7 +295,7 @@ export default function HomeScreen({ onLogout }: Props) {
 
 			// Fetch all courses (this runs in background if cached data exists)
 			const allCourses = await fetchCourses(userStandard);
-			
+
 			if (allCourses.length === 0) {
 				setFeaturedCourse(null);
 				setLoadingFeaturedCourse(false);
@@ -320,10 +323,10 @@ export default function HomeScreen({ onLogout }: Props) {
 			// If user has watched a course, try to find it in the courses list
 			if (lastWatchedCourse && maxWatchedTime > 0) {
 				// Try to find the course by matching subject and chapter name
-				const matchedCourse = allCourses.find(course => 
+				const matchedCourse = allCourses.find(course =>
 					course.subject === lastWatchedCourse?.subject &&
-					(course.chapterName === lastWatchedCourse?.chapterName || 
-					 course.title === lastWatchedCourse?.title)
+					(course.chapterName === lastWatchedCourse?.chapterName ||
+						course.title === lastWatchedCourse?.title)
 				);
 
 				if (matchedCourse) {
@@ -360,11 +363,11 @@ export default function HomeScreen({ onLogout }: Props) {
 			const courseIdentifier = `${course.subject}-${course.courseName || course.chapterName}`;
 			return paidCourses.has(courseIdentifier) || paidCourses.has(course.id);
 		}
-		
+
 		// Course not expired - check free access
 		if (userProfile.hasFreeAccess) return true;
 		if (course.price === 0) return true;
-		
+
 		// Course purchase unlocks full course - use courseName as identifier
 		const courseIdentifier = `${course.subject}-${course.courseName || course.chapterName}`;
 		return paidCourses.has(courseIdentifier) || paidCourses.has(course.id);
@@ -548,12 +551,12 @@ export default function HomeScreen({ onLogout }: Props) {
 	const formatReviewText = (text: string, maxLength: number = 100) => {
 		if (!text) return '';
 		if (text.length <= maxLength) return text;
-		
+
 		const startLength = Math.floor(maxLength * 0.4);
 		const endLength = Math.floor(maxLength * 0.4);
 		const start = text.substring(0, startLength);
 		const end = text.substring(text.length - endLength);
-		
+
 		return `${start}...${end}`;
 	};
 
@@ -561,7 +564,7 @@ export default function HomeScreen({ onLogout }: Props) {
 		setLoadingReviews(true);
 		try {
 			const cacheKey = '@cached_reviews';
-			
+
 			// Load cached reviews immediately
 			try {
 				const cached = await AsyncStorage.getItem(cacheKey);
@@ -590,12 +593,12 @@ export default function HomeScreen({ onLogout }: Props) {
 			const data = await response.json();
 			if (data.success && data.reviews) {
 				const reviewsList = data.reviews.slice(0, 3);
-				
+
 				const cacheData = {
 					reviews: data.reviews,
 				};
 				await AsyncStorage.setItem(cacheKey, JSON.stringify(cacheData));
-				
+
 				setReviews(reviewsList);
 			}
 		} catch (error) {
@@ -605,62 +608,7 @@ export default function HomeScreen({ onLogout }: Props) {
 		}
 	};
 
-	// Define menuItems first (needed for cardAnimations initialization)
-	const menuItems = [
-		{
-			id: 'courses',
-			title: 'Courses',
-			subtitle: 'Video Lectures',
-			icon: 'play-circle',
-			iconColor: '#FFFFFF',
-			iconBgGradient: ['#4E87FF', '#6B9FFF'], // Blue gradient
-			cardBgColor: 'rgba(78, 135, 255, 0.08)',
-			borderColor: 'rgba(78, 135, 255, 0.3)',
-			onPress: () => {
-				(navigation as any).navigate('Course', { screen: 'CourseList' });
-			},
-		},
-		{
-			id: 'pdf',
-			title: 'PDF',
-			subtitle: 'Study Materials',
-			icon: 'document-text',
-			iconColor: '#FFFFFF',
-			iconBgGradient: ['#10B981', '#34D399'], // Green gradient
-			cardBgColor: 'rgba(16, 185, 129, 0.08)',
-			borderColor: 'rgba(16, 185, 129, 0.3)',
-			onPress: () => navigation.navigate('Notes' as never),
-		},
-		{
-			id: 'freeResources',
-			title: 'Free',
-			subtitle: 'Free PDFs',
-			icon: 'gift',
-			iconColor: '#FFFFFF',
-			iconBgGradient: ['#F59E0B', '#FBBF24'], // Amber gradient
-			cardBgColor: 'rgba(245, 158, 11, 0.08)',
-			borderColor: 'rgba(245, 158, 11, 0.3)',
-			onPress: () => {
-				(navigation as any).navigate('Notes', {
-					screen: 'NotesList',
-					params: { showFreeOnly: true },
-				});
-			},
-		},
-		{
-			id: 'testimonial',
-			title: 'Review',
-			subtitle: 'View Reviews',
-			icon: 'star',
-			iconColor: '#FFFFFF',
-			iconBgGradient: ['#EF4444', '#F87171'], // Red gradient
-			cardBgColor: 'rgba(239, 68, 68, 0.08)',
-			borderColor: 'rgba(239, 68, 68, 0.3)',
-			onPress: () => {
-				(navigation as any).navigate('Home', { screen: 'ReviewsDisplay' });
-			},
-		},
-	];
+	// menuItems removed as we explicitly define the bento box layout below
 
 	const handleCardPressIn = (itemId: string) => {
 		const anim = cardAnimations[itemId];
@@ -701,78 +649,67 @@ export default function HomeScreen({ onLogout }: Props) {
 	};
 
 	const subjects = [
-		{ name: 'Physics', letter: 'P' },
-		{ name: 'Chemistry', letter: 'C' },
-		{ name: 'Mathematics', letter: 'M' },
+		{ name: 'Physics', letter: 'P', color: '#EF4444', gradientColors: ['#FF6B6B', '#EF4444', '#DC2626'] as const },
+		{ name: 'Chemistry', letter: 'C', color: '#00B4D8', gradientColors: ['#48CAE4', '#00B4D8', '#0096C7'] as const },
+		{ name: 'Mathematics', letter: 'M', color: '#8B5CF6', gradientColors: ['#A78BFA', '#8B5CF6', '#7C3AED'] as const },
 	];
+
+	const navigateAndClose = (navigateFn: () => void) => {
+		// Navigate immediately - don't wait for menu animation
+		navigateFn();
+		// Close menu in background (animation still plays but doesn't block navigation)
+		closeMenu();
+	};
 
 	const sideMenuItems = [
 		{
 			id: 'profile',
 			title: 'Profile',
 			icon: 'person-outline',
-			onPress: () => {
-				closeMenu();
-				setTimeout(() => {
-					(navigation as any).navigate('Course', { screen: 'Profile' });
-				}, 300);
-			},
+			onPress: () => navigateAndClose(() =>
+				(navigation as any).navigate('Course', { screen: 'Profile' })
+			),
 		},
 		{
 			id: 'downloads',
 			title: 'Downloads',
 			icon: 'download-outline',
-			onPress: () => {
-				closeMenu();
-				setTimeout(() => {
-					(navigation as any).navigate('Course', { screen: 'Downloads' });
-				}, 300);
-			},
+			onPress: () => navigateAndClose(() =>
+				(navigation as any).navigate('Course', { screen: 'Downloads' })
+			),
 		},
 		{
 			id: 'progress',
 			title: 'Progress Report',
 			icon: 'bar-chart-outline',
-			onPress: () => {
-				closeMenu();
-				setTimeout(() => {
-					(navigation as any).navigate('Course', { screen: 'ProgressReport' });
-				}, 300);
-			},
+			onPress: () => navigateAndClose(() =>
+				(navigation as any).navigate('Course', { screen: 'ProgressReport' })
+			),
 		},
 		{
 			id: 'review',
 			title: 'Review',
 			icon: 'star-outline',
-			onPress: () => {
-				closeMenu();
-				setTimeout(() => {
-					(navigation as any).navigate('Course', { screen: 'Review' });
-				}, 300);
-			},
+			onPress: () => navigateAndClose(() =>
+				(navigation as any).navigate('Course', { screen: 'Review' })
+			),
 		},
 		{
 			id: 'purchases',
 			title: 'Purchases',
 			icon: 'card-outline',
-			onPress: () => {
-				closeMenu();
-				setTimeout(() => {
-					(navigation as any).navigate('Course', { screen: 'Purchases' });
-				}, 300);
-			},
+			onPress: () => navigateAndClose(() =>
+				(navigation as any).navigate('Course', { screen: 'Purchases' })
+			),
 			showOnlyIfPaid: true,
 		},
 		{
 			id: 'guide',
 			title: 'User Guide',
 			icon: 'book-outline',
-			onPress: () => {
-				closeMenu();
-				setTimeout(() => {
-					(navigation as any).navigate('Course', { screen: 'UserGuide' });
-				}, 300);
-			},
+			onPress: () => navigateAndClose(() =>
+				(navigation as any).navigate('Course', { screen: 'UserGuide' })
+			),
 		},
 		{
 			id: 'follow',
@@ -784,6 +721,7 @@ export default function HomeScreen({ onLogout }: Props) {
 			},
 		},
 	];
+
 
 	return (
 		<View style={styles.container}>
@@ -867,6 +805,7 @@ export default function HomeScreen({ onLogout }: Props) {
 											index === allCourses.length - 1 && styles.courseSliderCardLast,
 										]}
 										onPress={() => {
+											setActiveSubject(course.subject);
 											(navigation as any).navigate('Course', {
 												screen: 'ChapterSelection',
 												params: {
@@ -892,13 +831,17 @@ export default function HomeScreen({ onLogout }: Props) {
 											<View style={styles.courseSliderHeader}>
 												<View style={[
 													styles.courseSliderSubjectBadge,
-													{ backgroundColor: course.subject === 'Physics' ? '#FEE2E2' : 
-																			course.subject === 'Chemistry' ? 'rgba(78, 135, 255, 0.1)' : '#E0E7FF' }
+													{
+														backgroundColor: course.subject === 'Physics' ? '#FEE2E2' :
+															course.subject === 'Chemistry' ? '#E8F9FD' : '#E0E7FF'
+													}
 												]}>
 													<Text style={[
 														styles.courseSliderSubjectText,
-														{ color: course.subject === 'Physics' ? '#EF4444' : 
-																		course.subject === 'Chemistry' ? PRIMARY_BLUE : '#4F46E5' }
+														{
+															color: course.subject === 'Physics' ? '#EF4444' :
+																course.subject === 'Chemistry' ? '#00B4D8' : '#4F46E5'
+														}
 													]}>
 														{course.subject}
 													</Text>
@@ -929,76 +872,117 @@ export default function HomeScreen({ onLogout }: Props) {
 					</View>
 				)}
 
-				{/* Main Menu Items */}
-				<View style={styles.menuSection}>
+				{/* Quick Access Bento Box */}
+				<View style={styles.bentoSection}>
 					<Text style={styles.sectionTitle}>Quick Access</Text>
-					<View style={styles.menuGrid}>
-						{menuItems.map((item) => {
-							const anim = cardAnimations[item.id];
-							return (
-								<Animated.View
-									key={item.id}
-									style={[
-										styles.menuCardContainer,
-										{
-											transform: [{ scale: anim?.scale || 1 }],
-											opacity: anim?.opacity || 1,
-										},
-									]}
+					<View style={styles.bentoContainer}>
+						{/* Top Row */}
+						<View style={styles.bentoTopRow}>
+							{/* Large Left Card - Courses */}
+							<Animated.View style={[styles.bentoCardWrapper, styles.bentoLeftColumn, { transform: [{ scale: cardAnimations['courses']?.scale || 1 }], opacity: cardAnimations['courses']?.opacity || 1 }]}>
+								<TouchableOpacity
+									style={[styles.bentoCard, styles.bentoCardLarge]}
+									activeOpacity={0.9}
+									onPressIn={() => handleCardPressIn('courses')}
+									onPressOut={() => handleCardPressOut('courses')}
+									onPress={() => (navigation as any).navigate('Course', { screen: 'CourseList' })}
 								>
-									<TouchableOpacity
-										style={[
-											styles.menuCard,
-											{
-												backgroundColor: item.cardBgColor,
-												borderColor: item.borderColor,
-											},
-										]}
-										onPress={item.onPress}
-										onPressIn={() => handleCardPressIn(item.id)}
-										onPressOut={() => handleCardPressOut(item.id)}
-										activeOpacity={0.9}
+									<LinearGradient
+										colors={['#7B68EE', '#5547E8', '#3C4FDB']}
+										start={{ x: 0.1, y: 0 }}
+										end={{ x: 0.9, y: 1 }}
+										style={styles.bentoGradientFill}
 									>
-										{/* Decorative background circle */}
-										<View
-											style={[
-												styles.menuCardDecoration,
-												{
-													backgroundColor: item.iconBgGradient[0],
-													opacity: 0.1,
-												},
-											]}
-										/>
-										<View
-											style={[
-												styles.menuIconContainer,
-												{
-													backgroundColor: item.iconBgGradient[0],
-													borderColor: item.borderColor,
-												},
-											]}
-										>
-											<View
-												style={[
-													styles.menuIconGradient,
-													{
-														backgroundColor: item.iconBgGradient[1],
-													},
-												]}
-											/>
-											<Ionicons
-												name={item.icon as any}
-												size={36}
-												color={item.iconColor}
-												style={styles.menuIcon}
-											/>
+										<View style={styles.bentoIconBadgeLeft}>
+											<Ionicons name="play" size={26} color="#FFFFFF" style={{ marginLeft: 3 }} />
 										</View>
-										<Text style={styles.menuTitle}>{item.title}</Text>
-										<Text style={styles.menuSubtitle}>{item.subtitle}</Text>
+										<View style={styles.bentoTextContainerBottom}>
+											<Text style={styles.bentoTitleLarge}>Courses</Text>
+											<Text style={styles.bentoSubtitleLarge} numberOfLines={2}>48 Interactive{'\n'}video lectures{'\n'}available</Text>
+										</View>
+									</LinearGradient>
+								</TouchableOpacity>
+							</Animated.View>
+
+							{/* Right Column */}
+							<View style={styles.bentoRightColumn}>
+								{/* PDF Library */}
+								<Animated.View style={[styles.bentoCardWrapper, { transform: [{ scale: cardAnimations['pdf']?.scale || 1 }], opacity: cardAnimations['pdf']?.opacity || 1 }]}>
+									<TouchableOpacity
+										style={[styles.bentoCard, styles.bentoCardSmall]}
+										activeOpacity={0.9}
+										onPressIn={() => handleCardPressIn('pdf')}
+										onPressOut={() => handleCardPressOut('pdf')}
+										onPress={() => navigation.navigate('Notes' as never)}
+									>
+										<LinearGradient
+											colors={['#48CAE4', '#00B4D8', '#0096C7']}
+											start={{ x: 0, y: 0 }}
+											end={{ x: 1, y: 1 }}
+											style={styles.bentoGradientFill}
+										>
+											<View style={styles.bentoIconNewBadgeRow}>
+												<View style={[styles.bentoIconBadgeRight, { backgroundColor: 'rgba(255,255,255,0.2)' }]}>
+													<Ionicons name="document-text" size={20} color="#FFFFFF" />
+												</View>
+												<View style={styles.bentoNewBadge}>
+													<Text style={styles.bentoNewBadgeText}>NEW</Text>
+												</View>
+											</View>
+											<Text style={styles.bentoTitleSmall}>PDF Library</Text>
+										</LinearGradient>
 									</TouchableOpacity>
 								</Animated.View>
-							);
-						})}
+
+								{/* Review */}
+								<Animated.View style={[styles.bentoCardWrapper, { transform: [{ scale: cardAnimations['testimonial']?.scale || 1 }], opacity: cardAnimations['testimonial']?.opacity || 1 }]}>
+									<TouchableOpacity
+										style={[styles.bentoCard, styles.bentoCardSmall, { marginTop: 12 }]}
+										activeOpacity={0.9}
+										onPressIn={() => handleCardPressIn('testimonial')}
+										onPressOut={() => handleCardPressOut('testimonial')}
+										onPress={() => (navigation as any).navigate('Home', { screen: 'ReviewsDisplay' })}
+									>
+										<LinearGradient
+											colors={['#FB923C', '#F97316', '#EA580C']}
+											start={{ x: 0, y: 0 }}
+											end={{ x: 1, y: 1 }}
+											style={styles.bentoGradientFill}
+										>
+											<View style={[styles.bentoIconBadgeRight, { backgroundColor: 'rgba(255,255,255,0.2)' }]}>
+												<Ionicons name="star" size={20} color="#FFFFFF" />
+											</View>
+											<Text style={styles.bentoTitleSmall}>Review</Text>
+										</LinearGradient>
+									</TouchableOpacity>
+								</Animated.View>
+							</View>
+						</View>
+
+						{/* Bottom Row - Free Materials */}
+						<Animated.View style={[styles.bentoCardWrapper, { transform: [{ scale: cardAnimations['freeResources']?.scale || 1 }], opacity: cardAnimations['freeResources']?.opacity || 1, marginTop: 12 }]}>
+							<TouchableOpacity
+								style={[styles.bentoCard, styles.bentoCardHorizontal]}
+								activeOpacity={0.9}
+								onPressIn={() => handleCardPressIn('freeResources')}
+								onPressOut={() => handleCardPressOut('freeResources')}
+								onPress={() => {
+									setActiveSubject('All');
+									(navigation as any).navigate('Notes', { screen: 'NotesList', params: { showFreeOnly: true } });
+								}}
+							>
+								<View style={styles.bentoHorizontalContent}>
+									<View style={styles.bentoIconHorizontal}>
+										<Ionicons name="gift" size={24} color="#E11D48" />
+									</View>
+									<View style={styles.bentoTextContainerHorizontal}>
+										<Text style={styles.bentoTitleHorizontal}>Free Materials</Text>
+										<Text style={styles.bentoSubtitleHorizontal}>Unlock premium PDFs today</Text>
+									</View>
+									<Ionicons name="chevron-forward" size={20} color="#9CA3AF" />
+								</View>
+							</TouchableOpacity>
+						</Animated.View>
 					</View>
 				</View>
 
@@ -1009,8 +993,15 @@ export default function HomeScreen({ onLogout }: Props) {
 						{subjects.map((subject, index) => (
 							<TouchableOpacity
 								key={index}
-								style={styles.subjectCard}
+								style={[
+									styles.subjectCard,
+									{
+										borderColor: `${subject.color}30`,
+										shadowColor: subject.color,
+									}
+								]}
 								onPress={() => {
+									setActiveSubject(subject.name);
 									// Navigate to Course tab and set the subject filter
 									(navigation as any).navigate('Course', {
 										screen: 'CourseList',
@@ -1019,9 +1010,17 @@ export default function HomeScreen({ onLogout }: Props) {
 								}}
 								activeOpacity={0.8}
 							>
-								<View style={styles.subjectLetterContainer}>
+								<LinearGradient
+									colors={subject.gradientColors}
+									start={{ x: 0, y: 0 }}
+									end={{ x: 1, y: 1 }}
+									style={[
+										styles.subjectLetterContainer,
+										{ shadowColor: subject.color }
+									]}
+								>
 									<Text style={styles.subjectLetter}>{subject.letter}</Text>
-								</View>
+								</LinearGradient>
 							</TouchableOpacity>
 						))}
 					</View>
@@ -1051,7 +1050,7 @@ export default function HomeScreen({ onLogout }: Props) {
 									activeOpacity={0.7}
 								>
 									<View style={styles.reviewAvatarPlaceholder}>
-										<Ionicons name="person" size={24} color={TEXT_SECONDARY} />
+										<Ionicons name="person" size={24} color={'#F97316'} />
 									</View>
 									<View style={styles.reviewContent}>
 										<View style={styles.reviewHeader}>
@@ -1079,11 +1078,7 @@ export default function HomeScreen({ onLogout }: Props) {
 			{/* Side Menu Drawer */}
 			{showMenu && (
 				<>
-					<TouchableOpacity
-						style={styles.menuOverlay}
-						activeOpacity={1}
-						onPress={closeMenu}
-					/>
+					{/* Drawer rendered FIRST (lower in paint order) */}
 					<Animated.View
 						style={[
 							styles.sideMenu,
@@ -1095,8 +1090,8 @@ export default function HomeScreen({ onLogout }: Props) {
 							},
 						]}
 					>
-						<ScrollView 
-							style={styles.sideMenuScroll} 
+						<ScrollView
+							style={styles.sideMenuScroll}
 							contentContainerStyle={{ paddingBottom: 20 }}
 							showsVerticalScrollIndicator={false}
 						>
@@ -1130,12 +1125,10 @@ export default function HomeScreen({ onLogout }: Props) {
 												styles.sideMenuItem,
 												isActive && styles.sideMenuItemActive,
 											]}
-											onPress={() => {
-												setActiveMenuItem(null);
-												item.onPress();
-											}}
+											onPress={() => item.onPress()}
 											activeOpacity={0.7}
 											delayPressIn={0}
+											hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
 										>
 											<Text style={[
 												styles.sideMenuItemText,
@@ -1143,10 +1136,10 @@ export default function HomeScreen({ onLogout }: Props) {
 											]}>
 												{item.title}
 											</Text>
-											<Ionicons 
-												name="chevron-forward" 
-												size={20} 
-												color={isActive ? PRIMARY_BLUE : TEXT_SECONDARY} 
+											<Ionicons
+												name="chevron-forward"
+												size={20}
+												color={isActive ? PRIMARY_BLUE : TEXT_SECONDARY}
 											/>
 										</TouchableOpacity>
 									);
@@ -1162,11 +1155,18 @@ export default function HomeScreen({ onLogout }: Props) {
 								onPress={handleLogout}
 								activeOpacity={0.7}
 								delayPressIn={0}
+								hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
 							>
 								<Text style={styles.sideMenuLogoutText}>Logout</Text>
 							</TouchableOpacity>
 						</ScrollView>
 					</Animated.View>
+					{/* Overlay rendered AFTER drawer - only covers area to the RIGHT of drawer */}
+					<TouchableOpacity
+						style={[styles.menuOverlay, { left: menuWidth }]}
+						activeOpacity={1}
+						onPress={closeMenu}
+					/>
 				</>
 			)}
 
@@ -1354,7 +1354,7 @@ const styles = StyleSheet.create({
 		padding: 20,
 		paddingBottom: 100,
 	},
-	menuSection: {
+	bentoSection: {
 		marginBottom: 24,
 	},
 	sectionTitle: {
@@ -1363,86 +1363,137 @@ const styles = StyleSheet.create({
 		color: TEXT_PRIMARY,
 		marginBottom: 16,
 	},
-	menuGrid: {
+	bentoContainer: {
+		flexDirection: 'column',
+	},
+	bentoTopRow: {
 		flexDirection: 'row',
-		flexWrap: 'wrap',
-		gap: 12,
+		justifyContent: 'space-between',
 	},
-	menuCardContainer: {
-		width: (width - 52) / 2,
+	bentoLeftColumn: {
+		width: '48%',
 	},
-	menuCard: {
+	bentoRightColumn: {
+		width: '48%',
+		flexDirection: 'column',
+		justifyContent: 'space-between',
+	},
+	bentoCardWrapper: {
 		width: '100%',
-		backgroundColor: 'rgba(255, 255, 255, 0.95)',
-		borderRadius: 24,
-		padding: 24,
-		alignItems: 'center',
-		borderWidth: 2,
+	},
+	bentoCard: {
+		borderRadius: 28,
+		overflow: 'hidden',
 		shadowColor: '#000',
-		shadowOffset: { width: 0, height: 4 },
+		shadowOffset: { width: 0, height: 8 },
 		shadowOpacity: 0.12,
-		shadowRadius: 12,
-		elevation: 5,
-		minHeight: 180,
-		justifyContent: 'center',
-		overflow: 'hidden',
-		position: 'relative',
+		shadowRadius: 16,
+		elevation: 8,
 	},
-	menuCardDecoration: {
-		position: 'absolute',
-		width: 120,
-		height: 120,
-		borderRadius: 60,
-		top: -40,
-		right: -40,
-		opacity: 0.15,
+	bentoGradientFill: {
+		flex: 1,
+		padding: 16,
+		justifyContent: 'space-between',
 	},
-	menuIconContainer: {
-		width: 80,
-		height: 80,
-		borderRadius: 20,
-		justifyContent: 'center',
-		alignItems: 'center',
-		marginBottom: 16,
-		borderWidth: 0,
-		overflow: 'hidden',
-		position: 'relative',
-		shadowColor: '#000',
+	bentoCardLarge: {
+		height: 250,
+	},
+
+	bentoCardSmall: {
+		height: 119, // (250 - 12) / 2 = 119
+	},
+	bentoCardHorizontal: {
+		backgroundColor: '#FFFFFF',
+		padding: 16,
+		borderWidth: 1,
+		borderColor: 'rgba(78, 135, 255, 0.2)',
+		shadowColor: PRIMARY_BLUE,
 		shadowOffset: { width: 0, height: 4 },
-		shadowOpacity: 0.2,
-		shadowRadius: 8,
+		shadowOpacity: 0.1,
+		shadowRadius: 12,
 		elevation: 4,
 	},
-	menuIconGradient: {
-		position: 'absolute',
-		top: 0,
-		left: 0,
-		right: 0,
-		bottom: 0,
-		opacity: 0.6,
-		borderRadius: 20,
+	bentoIconBadgeLeft: {
+		width: 52,
+		height: 52,
+		borderRadius: 18,
+		backgroundColor: 'rgba(255, 255, 255, 0.2)',
+		justifyContent: 'center',
+		alignItems: 'center',
 	},
-	menuIcon: {
-		zIndex: 1,
-		shadowColor: '#000',
-		shadowOffset: { width: 0, height: 2 },
-		shadowOpacity: 0.3,
-		shadowRadius: 4,
+	bentoIconBadgeRight: {
+		width: 44,
+		height: 44,
+		borderRadius: 14,
+		justifyContent: 'center',
+		alignItems: 'center',
 	},
-	menuTitle: {
+	bentoTextContainerBottom: {
+		marginTop: 'auto',
+	},
+	bentoTitleLarge: {
+		fontSize: 24,
+		fontWeight: '800',
+		color: '#FFFFFF',
+		marginBottom: 6,
+		letterSpacing: 0.2,
+	},
+	bentoSubtitleLarge: {
+		fontSize: 14,
+		color: 'rgba(255, 255, 255, 0.85)',
+		fontWeight: '500',
+		lineHeight: 20,
+	},
+	bentoTitleSmall: {
+		fontSize: 17,
+		fontWeight: '700',
+		color: '#FFFFFF',
+		letterSpacing: 0.2,
+	},
+	bentoIconNewBadgeRow: {
+		flexDirection: 'row',
+		justifyContent: 'space-between',
+		alignItems: 'flex-start',
+	},
+	bentoNewBadge: {
+		backgroundColor: 'rgba(255, 255, 255, 0.25)',
+		paddingHorizontal: 10,
+		paddingVertical: 5,
+		borderRadius: 14,
+	},
+	bentoNewBadgeText: {
+		color: '#FFFFFF',
+		fontSize: 10,
+		fontWeight: '800',
+		letterSpacing: 0.5,
+	},
+	bentoHorizontalContent: {
+		flexDirection: 'row',
+		alignItems: 'center',
+	},
+	bentoIconHorizontal: {
+		width: 52,
+		height: 52,
+		borderRadius: 16,
+		backgroundColor: 'rgba(225, 29, 72, 0.1)', // Rose red tint background aligned with icon color
+		justifyContent: 'center',
+		alignItems: 'center',
+		marginRight: 16,
+	},
+	bentoTextContainerHorizontal: {
+		flex: 1,
+	},
+	bentoTitleHorizontal: {
 		fontSize: 17,
 		fontWeight: '800',
-		color: TEXT_PRIMARY,
-		marginBottom: 6,
-		textAlign: 'center',
-		letterSpacing: 0.3,
+		color: '#111827',
+		marginBottom: 3,
+		letterSpacing: 0.1,
 	},
-	menuSubtitle: {
-		fontSize: 13,
-		color: TEXT_SECONDARY,
-		textAlign: 'center',
-		fontWeight: '600',
-		opacity: 0.8,
+	bentoSubtitleHorizontal: {
+		fontSize: 14,
+		color: '#6B7280',
+		fontWeight: '500',
 	},
 	subjectsSection: {
 		marginBottom: 24,
@@ -1472,13 +1523,11 @@ const styles = StyleSheet.create({
 		width: 64,
 		height: 64,
 		borderRadius: 16,
-		backgroundColor: PRIMARY_BLUE,
 		justifyContent: 'center',
 		alignItems: 'center',
 		marginBottom: 12,
-		shadowColor: PRIMARY_BLUE,
 		shadowOffset: { width: 0, height: 4 },
-		shadowOpacity: 0.2,
+		shadowOpacity: 0.25,
 		shadowRadius: 8,
 		elevation: 4,
 	},
@@ -1873,7 +1922,7 @@ const styles = StyleSheet.create({
 	viewAllText: {
 		fontSize: 14,
 		fontWeight: '600',
-		color: PRIMARY_BLUE,
+		color: '#F97316',
 	},
 	reviewsList: {
 		gap: 12,
@@ -1896,7 +1945,7 @@ const styles = StyleSheet.create({
 		width: 50,
 		height: 50,
 		borderRadius: 25,
-		backgroundColor: BG_LIGHT,
+		backgroundColor: '#FFF7ED', // Orange theme for person BG box
 		justifyContent: 'center',
 		alignItems: 'center',
 		marginRight: 12,

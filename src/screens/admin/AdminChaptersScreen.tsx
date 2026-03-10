@@ -55,7 +55,7 @@ export default function AdminChaptersScreen({ onLogout }: Props) {
 	const [showStandardDropdown, setShowStandardDropdown] = useState(false);
 	const [showCourseDropdown, setShowCourseDropdown] = useState(false);
 	const [showList, setShowList] = useState(false);
-	
+
 	// Chapter form fields
 	const [chapterName, setChapterName] = useState('');
 	const [chapterNumber, setChapterNumber] = useState('');
@@ -148,7 +148,7 @@ export default function AdminChaptersScreen({ onLogout }: Props) {
 
 					const conceptResults = await Promise.all(conceptPromises);
 					const allCourses = conceptResults.flat();
-					
+
 					// Remove duplicates based on courseName (using chapterName as courseName for now)
 					const uniqueCourses = Array.from(
 						new Map(allCourses.map(course => {
@@ -177,7 +177,7 @@ export default function AdminChaptersScreen({ onLogout }: Props) {
 
 	const loadChapters = async () => {
 		if (!selectedCourse) return;
-		
+
 		setLoadingChapters(true);
 		try {
 			const apiUrl = getApiUrl(selectedSubject);
@@ -201,7 +201,7 @@ export default function AdminChaptersScreen({ onLogout }: Props) {
 			const data = await response.json();
 			if (data.success && data.chapters) {
 				// Filter chapters by course if backend doesn't filter
-				const filteredChapters = data.chapters.filter((ch: any) => 
+				const filteredChapters = data.chapters.filter((ch: any) =>
 					!ch.courseId || ch.courseId === selectedCourse.id || ch.courseName === selectedCourse.courseName
 				);
 				setChapters(filteredChapters);
@@ -334,7 +334,7 @@ export default function AdminChaptersScreen({ onLogout }: Props) {
 				onMenuPress={() => setMenuVisible(true)}
 			/>
 			<AdminSideMenu visible={menuVisible} onClose={() => setMenuVisible(false)} onLogout={onLogout} />
-			
+
 			<ScrollView
 				contentContainerStyle={styles.scrollContainer}
 				keyboardShouldPersistTaps="handled"
@@ -342,7 +342,7 @@ export default function AdminChaptersScreen({ onLogout }: Props) {
 				{/* Subject and Standard Selection */}
 				<View style={styles.formCard}>
 					<Text style={styles.sectionTitle}>Select Subject & Standard</Text>
-					
+
 					{/* Subject Dropdown */}
 					<View style={[styles.inputGroup, showSubjectDropdown && styles.inputGroupDropdownOpen]}>
 						<Text style={styles.label}>Subject *</Text>
@@ -364,22 +364,34 @@ export default function AdminChaptersScreen({ onLogout }: Props) {
 						</TouchableOpacity>
 						{showSubjectDropdown && (
 							<View style={styles.dropdownList}>
-								{SUBJECTS.map((sub) => (
-									<TouchableOpacity
-										key={sub}
-										style={styles.dropdownItem}
-										onPress={() => {
-											setSelectedSubject(sub);
-											setShowSubjectDropdown(false);
-											setSelectedStandard('');
-											setSelectedCourse(null);
-											setCourses([]);
-											setChapters([]);
-										}}
-									>
-										<Text style={styles.dropdownItemText}>{sub}</Text>
-									</TouchableOpacity>
-								))}
+								<ScrollView
+									style={styles.dropdownScrollView}
+									contentContainerStyle={styles.dropdownScrollContent}
+									nestedScrollEnabled={true}
+									showsVerticalScrollIndicator={true}
+									keyboardShouldPersistTaps="always"
+									bounces={false}
+									scrollEnabled={true}
+								>
+									{SUBJECTS.map((sub) => (
+										<TouchableOpacity
+											key={sub}
+											style={styles.dropdownItem}
+											onPress={() => {
+												setSelectedSubject(sub);
+												setShowSubjectDropdown(false);
+												setSelectedStandard('');
+												setSelectedCourse(null);
+												setCourses([]);
+												setChapters([]);
+											}}
+											activeOpacity={0.7}
+											delayPressIn={0}
+										>
+											<Text style={styles.dropdownItemText}>{sub}</Text>
+										</TouchableOpacity>
+									))}
+								</ScrollView>
 							</View>
 						)}
 					</View>
@@ -405,20 +417,32 @@ export default function AdminChaptersScreen({ onLogout }: Props) {
 						</TouchableOpacity>
 						{showStandardDropdown && (
 							<View style={styles.dropdownList}>
-								{STANDARDS.map((std) => (
-									<TouchableOpacity
-										key={std}
-										style={styles.dropdownItem}
-										onPress={() => {
-											setSelectedStandard(std);
-											setShowStandardDropdown(false);
-											setSelectedCourse(null);
-											setChapters([]);
-										}}
-									>
-										<Text style={styles.dropdownItemText}>{std}</Text>
-									</TouchableOpacity>
-								))}
+								<ScrollView
+									style={styles.dropdownScrollView}
+									contentContainerStyle={styles.dropdownScrollContent}
+									nestedScrollEnabled={true}
+									showsVerticalScrollIndicator={true}
+									keyboardShouldPersistTaps="always"
+									bounces={false}
+									scrollEnabled={true}
+								>
+									{STANDARDS.map((std) => (
+										<TouchableOpacity
+											key={std}
+											style={styles.dropdownItem}
+											onPress={() => {
+												setSelectedStandard(std);
+												setShowStandardDropdown(false);
+												setSelectedCourse(null);
+												setChapters([]);
+											}}
+											activeOpacity={0.7}
+											delayPressIn={0}
+										>
+											<Text style={styles.dropdownItemText}>{std}</Text>
+										</TouchableOpacity>
+									))}
+								</ScrollView>
 							</View>
 						)}
 					</View>
@@ -428,7 +452,7 @@ export default function AdminChaptersScreen({ onLogout }: Props) {
 				{selectedSubject && selectedStandard && !selectedCourse && (
 					<View style={styles.formCard}>
 						<Text style={styles.sectionTitle}>Select Course</Text>
-						
+
 						<View style={[styles.inputGroup, showCourseDropdown && styles.inputGroupDropdownOpen]}>
 							<Text style={styles.label}>Course *</Text>
 							<TouchableOpacity
@@ -450,33 +474,45 @@ export default function AdminChaptersScreen({ onLogout }: Props) {
 							</TouchableOpacity>
 							{showCourseDropdown && (
 								<View style={styles.dropdownList}>
-									{loadingCourses ? (
-										<View style={styles.dropdownItem}>
-											<ActivityIndicator size="small" color="#4E87FF" />
-										</View>
-									) : courses.length === 0 ? (
-										<View style={styles.dropdownItem}>
-											<Text style={styles.emptyText}>No courses found</Text>
-										</View>
-									) : (
-										courses.map((course) => (
-											<TouchableOpacity
-												key={course.id}
-												style={styles.dropdownItem}
-												onPress={() => {
-													setSelectedCourse(course);
-													setShowCourseDropdown(false);
-												}}
-											>
-												<View style={styles.dropdownItemContent}>
-													<Text style={styles.dropdownItemText}>{course.courseName}</Text>
-													<Text style={styles.dropdownItemSubtext}>
-														₹{course.price.toFixed(2)}
-													</Text>
-												</View>
-											</TouchableOpacity>
-										))
-									)}
+									<ScrollView
+										style={styles.dropdownScrollView}
+										contentContainerStyle={styles.dropdownScrollContent}
+										nestedScrollEnabled={true}
+										showsVerticalScrollIndicator={true}
+										keyboardShouldPersistTaps="always"
+										bounces={false}
+										scrollEnabled={true}
+									>
+										{loadingCourses ? (
+											<View style={styles.dropdownItem}>
+												<ActivityIndicator size="small" color="#4E87FF" />
+											</View>
+										) : courses.length === 0 ? (
+											<View style={styles.dropdownItem}>
+												<Text style={styles.emptyText}>No courses found</Text>
+											</View>
+										) : (
+											courses.map((course) => (
+												<TouchableOpacity
+													key={course.id}
+													style={styles.dropdownItem}
+													onPress={() => {
+														setSelectedCourse(course);
+														setShowCourseDropdown(false);
+													}}
+													activeOpacity={0.7}
+													delayPressIn={0}
+												>
+													<View style={styles.dropdownItemContent}>
+														<Text style={styles.dropdownItemText}>{course.courseName}</Text>
+														<Text style={styles.dropdownItemSubtext}>
+															₹{course.price.toFixed(2)}
+														</Text>
+													</View>
+												</TouchableOpacity>
+											))
+										)}
+									</ScrollView>
 								</View>
 							)}
 						</View>
@@ -501,7 +537,7 @@ export default function AdminChaptersScreen({ onLogout }: Props) {
 								<Text style={styles.toggleButtonText}>Change Course</Text>
 							</TouchableOpacity>
 						</View>
-						
+
 						<View style={styles.selectedCourseInfo}>
 							<Text style={styles.selectedCourseLabel}>Selected Course:</Text>
 							<Text style={styles.selectedCourseName}>{selectedCourse.courseName}</Text>
@@ -673,22 +709,34 @@ const styles = StyleSheet.create({
 		top: '100%',
 		left: 0,
 		right: 0,
-		backgroundColor: '#FFFFFF',
-		borderRadius: 12,
-		borderWidth: 1,
-		borderColor: '#E5E7EB',
+		zIndex: 10000,
 		marginTop: 4,
+		borderWidth: 1,
+		borderColor: '#D1D5DB',
+		borderRadius: 8,
+		backgroundColor: '#FFFFFF',
 		maxHeight: 200,
 		shadowColor: '#000',
-		shadowOffset: { width: 0, height: 4 },
+		shadowOffset: { width: 0, height: 2 },
 		shadowOpacity: 0.1,
-		shadowRadius: 8,
-		elevation: 5,
+		shadowRadius: 4,
+		elevation: Platform.OS === 'android' ? 20 : 15,
+		overflow: 'hidden',
+	},
+	dropdownScrollView: {
+		maxHeight: 200,
+		flexGrow: 0,
+	},
+	dropdownScrollContent: {
+		paddingVertical: 4,
 	},
 	dropdownItem: {
-		padding: 14,
+		paddingVertical: 14,
+		paddingHorizontal: 16,
 		borderBottomWidth: 1,
 		borderBottomColor: '#F3F4F6',
+		minHeight: 48,
+		justifyContent: 'center',
 	},
 	dropdownItemContent: {
 		flexDirection: 'row',
@@ -698,6 +746,8 @@ const styles = StyleSheet.create({
 	dropdownItemText: {
 		fontSize: 16,
 		color: '#111827',
+		fontWeight: '500',
+		lineHeight: 20,
 		flex: 1,
 	},
 	dropdownItemSubtext: {

@@ -1,0 +1,22 @@
+<en-US>
+🎉 New Features
+
+• AI Learning Assistant: Chatbot and personalized study plan generator
+• Enhanced UI: Circular quick access icons and improved navigation
+• PDF Viewer: Added zoom controls for better reading experience
+
+🛠️ Improvements
+
+• Fixed dropdown issues in admin panel
+• Optimized for Android 11, 12, and 15
+• Improved touch responsiveness and menu navigation
+• Better placeholder visibility on all devices
+
+🐛 Bug Fixes
+
+- Fixed menu navigation issues
+- Resolved scrolling problems
+- Improved app stability and performance
+
+Thank you for using Shree Siddhivinayak Classes!
+</en-US>

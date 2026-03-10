@@ -449,7 +449,7 @@ function handleRegister(requestData) {
   try {
     sheet.appendRow([
       studentId,
-      password,
+      hashPassword(password), // Store hashed password
       name.trim(),
       email.trim(),
       phone.trim(),
@@ -706,6 +706,7 @@ function authenticateUser(identifier, password) {
 
     const data = sheet.getDataRange().getValues();
     const identifierLower = identifier.trim().toLowerCase();
+    const passwordTrimmed = password.trim();
     
     // Skip header row
     for (let i = 1; i < data.length; i++) {
@@ -723,8 +724,21 @@ function authenticateUser(identifier, password) {
       const emailMatches = rowEmail === identifierLower;
 
       if (idMatches || emailMatches) {
-        // Check if password matches
-        if (rowPassword === password) {
+        // Check hashed password first, then fallback to plain-text (for legacy rows)
+        const hashedMatches = rowPassword === hashPassword(passwordTrimmed);
+        const plainMatches = !hashedMatches && rowPassword === passwordTrimmed;
+
+        if (hashedMatches || plainMatches) {
+          // Auto-migrate plain-text password to hash on first successful login
+          if (plainMatches) {
+            try {
+              sheet.getRange(i + 1, 2).setValue(hashPassword(passwordTrimmed));
+              Logger.log('Migrated plain-text password to hash for: ' + rowStudentId);
+            } catch (e) {
+              Logger.log('Failed to migrate password: ' + e.toString());
+            }
+          }
+
           let hasFreeAccess = String(row[6] || 'FALSE').trim().toUpperCase() === 'TRUE';
           const freeAccessExpiryStr = String(row[9] || '').trim(); // Column J: FreeAccessExpiry
           
@@ -760,8 +774,6 @@ function authenticateUser(identifier, password) {
             standard: standard,
             loggedInAt: new Date().toISOString()
           };
-        } else {
-          return null;
         }
       }
     }
@@ -806,6 +818,22 @@ function generateStudentId() {
   }
   
   return 'ssv' + String(maxNum + 1).padStart(3, '0');
+}
+
+/**
+ * Hash a password using SHA-256 for secure storage
+ * Returns a lowercase hex string of the hash
+ */
+function hashPassword(password) {
+  const rawHash = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    password,
+    Utilities.Charset.UTF_8
+  );
+  return rawHash.map(b => {
+    const hex = (b & 0xFF).toString(16);
+    return hex.length === 1 ? '0' + hex : hex;
+  }).join('');
 }
 
 /**
@@ -1708,8 +1736,8 @@ function handleResetPassword(requestData) {
 
       if ((studentId && rowStudentId.toLowerCase() === studentId.toLowerCase()) ||
           (email && rowEmail.toLowerCase() === email.toLowerCase())) {
-        // Update password (Column B)
-        sheet.getRange(i + 1, 2).setValue(newPassword);
+        // Update password with hashed value (Column B)
+        sheet.getRange(i + 1, 2).setValue(hashPassword(newPassword));
         passwordUpdated = true;
         break;
       }

@@ -150,7 +150,7 @@ export default function AdminVideosScreen({ onLogout }: Props) {
 			const videosData = await videosResponse.json();
 			if (videosData.success) {
 				// Filter out videos with empty or invalid URLs
-				const validVideos = (videosData.videos || []).filter((video: Video) => 
+				const validVideos = (videosData.videos || []).filter((video: Video) =>
 					video.videoUrl && video.videoUrl.trim() !== ''
 				);
 				setVideos(validVideos);
@@ -171,7 +171,7 @@ export default function AdminVideosScreen({ onLogout }: Props) {
 			const pdfsData = await pdfsResponse.json();
 			if (pdfsData.success) {
 				// Filter out PDFs with empty or invalid URLs
-				const validPDFs = (pdfsData.pdfs || []).filter((pdf: PDF) => 
+				const validPDFs = (pdfsData.pdfs || []).filter((pdf: PDF) =>
 					pdf.pdfUrl && pdf.pdfUrl.trim() !== ''
 				);
 				setPdfs(validPDFs);
@@ -202,7 +202,7 @@ export default function AdminVideosScreen({ onLogout }: Props) {
 
 		// Check if we have multiple videos or single video
 		const videosToUpload = videoUris.length > 0 ? videoUris : (videoUri ? [{ uri: videoUri, name: videoFileName }] : []);
-		
+
 		if (videosToUpload.length === 0 && !videoUrl) {
 			Alert.alert('Validation Error', 'Please provide video URL or select video file(s)');
 			return;
@@ -304,7 +304,7 @@ export default function AdminVideosScreen({ onLogout }: Props) {
 
 		// Check if we have multiple PDFs or single PDF
 		const pdfsToUpload = pdfUris.length > 0 ? pdfUris : (pdfUri ? [{ uri: pdfUri, name: pdfFileName }] : []);
-		
+
 		if (pdfsToUpload.length === 0) {
 			Alert.alert('Validation Error', 'Please select PDF file(s)');
 			return;
@@ -383,9 +383,10 @@ export default function AdminVideosScreen({ onLogout }: Props) {
 				}));
 				setVideoUris([...videoUris, ...newVideos]);
 				// Keep single file selection for backward compatibility
-				if (result.assets[0].uri) {
-					setVideoUri(result.assets[0].uri);
-					setVideoFileName(result.assets[0].name || 'video.mp4');
+				const firstAsset = result.assets[0];
+				if (firstAsset && firstAsset.uri) {
+					setVideoUri(firstAsset.uri);
+					setVideoFileName(firstAsset.name || 'video.mp4');
 				}
 			}
 		} catch (error: any) {
@@ -408,9 +409,10 @@ export default function AdminVideosScreen({ onLogout }: Props) {
 				}));
 				setPdfUris([...pdfUris, ...newPDFs]);
 				// Keep single file selection for backward compatibility
-				if (result.assets[0].uri) {
-					setPdfUri(result.assets[0].uri);
-					setPdfFileName(result.assets[0].name || 'document.pdf');
+				const firstAsset = result.assets[0];
+				if (firstAsset && firstAsset.uri) {
+					setPdfUri(firstAsset.uri);
+					setPdfFileName(firstAsset.name || 'document.pdf');
 				}
 			}
 		} catch (error: any) {
@@ -457,7 +459,7 @@ export default function AdminVideosScreen({ onLogout }: Props) {
 				onMenuPress={() => setMenuVisible(true)}
 			/>
 			<AdminSideMenu visible={menuVisible} onClose={() => setMenuVisible(false)} onLogout={onLogout} />
-			
+
 			<ScrollView
 				contentContainerStyle={styles.scrollContainer}
 				keyboardShouldPersistTaps="handled"
@@ -467,7 +469,7 @@ export default function AdminVideosScreen({ onLogout }: Props) {
 						{/* Subject and Standard Selection */}
 						<View style={styles.formCard}>
 							<Text style={styles.sectionTitle}>Select Subject & Standard</Text>
-							
+
 							{/* Subject Dropdown */}
 							<View style={[styles.inputGroup, showSubjectDropdown && styles.inputGroupDropdownOpen]}>
 								<Text style={styles.label}>Subject *</Text>
@@ -488,22 +490,15 @@ export default function AdminVideosScreen({ onLogout }: Props) {
 									/>
 								</TouchableOpacity>
 								{showSubjectDropdown && (
-									<View 
-										style={styles.dropdownList}
-										onStartShouldSetResponder={() => true}
-										onMoveShouldSetResponder={() => true}
-									>
-										<ScrollView 
+									<View style={styles.dropdownList}>
+										<ScrollView
 											style={styles.dropdownScrollView}
 											contentContainerStyle={styles.dropdownScrollContent}
-											nestedScrollEnabled={Platform.OS === 'android'}
+											nestedScrollEnabled={true}
 											showsVerticalScrollIndicator={true}
-											keyboardShouldPersistTaps="handled"
-											bounces={Platform.OS === 'ios'}
-											onStartShouldSetResponder={() => true}
-											onMoveShouldSetResponder={() => true}
-											onStartShouldSetResponderCapture={() => true}
-											onMoveShouldSetResponderCapture={() => true}
+											keyboardShouldPersistTaps="always"
+											bounces={false}
+											scrollEnabled={true}
 										>
 											{SUBJECTS.map((sub) => (
 												<TouchableOpacity
@@ -514,6 +509,7 @@ export default function AdminVideosScreen({ onLogout }: Props) {
 														setShowSubjectDropdown(false);
 													}}
 													activeOpacity={0.7}
+													delayPressIn={0}
 												>
 													<Text style={styles.dropdownItemText}>{sub}</Text>
 												</TouchableOpacity>
@@ -524,58 +520,38 @@ export default function AdminVideosScreen({ onLogout }: Props) {
 							</View>
 
 							{/* Standard Dropdown */}
-							<View style={[styles.inputGroup, showStandardDropdown && styles.inputGroupDropdownOpen]}>
+							<View style={styles.inputGroup}>
 								<Text style={styles.label}>Standard *</Text>
 								<TouchableOpacity
 									style={styles.dropdown}
 									onPress={() => {
-										setShowStandardDropdown(!showStandardDropdown);
 										setShowSubjectDropdown(false);
+										Alert.alert(
+											'Select Standard',
+											'',
+											[
+												...STANDARDS.map((std) => ({
+													text: std,
+													onPress: () => {
+														setStandard(std);
+														setShowStandardDropdown(false);
+													}
+												})),
+												{ text: 'Cancel', style: 'cancel' },
+											],
+											{ cancelable: true }
+										);
 									}}
 								>
 									<Text style={[styles.dropdownText, !standard && styles.placeholder]}>
 										{standard || 'Select Standard'}
 									</Text>
 									<Ionicons
-										name={showStandardDropdown ? 'chevron-up' : 'chevron-down'}
+										name="chevron-down"
 										size={20}
 										color="#6B7280"
 									/>
 								</TouchableOpacity>
-								{showStandardDropdown && (
-									<View 
-										style={styles.dropdownList}
-										onStartShouldSetResponder={() => true}
-										onMoveShouldSetResponder={() => true}
-									>
-										<ScrollView 
-											style={styles.dropdownScrollView}
-											contentContainerStyle={styles.dropdownScrollContent}
-											nestedScrollEnabled={Platform.OS === 'android'}
-											showsVerticalScrollIndicator={true}
-											keyboardShouldPersistTaps="handled"
-											bounces={Platform.OS === 'ios'}
-											onStartShouldSetResponder={() => true}
-											onMoveShouldSetResponder={() => true}
-											onStartShouldSetResponderCapture={() => true}
-											onMoveShouldSetResponderCapture={() => true}
-										>
-											{STANDARDS.map((std) => (
-												<TouchableOpacity
-													key={std}
-													style={styles.dropdownItem}
-													onPress={() => {
-														setStandard(std);
-														setShowStandardDropdown(false);
-													}}
-													activeOpacity={0.7}
-												>
-													<Text style={styles.dropdownItemText}>{std}</Text>
-												</TouchableOpacity>
-											))}
-										</ScrollView>
-									</View>
-								)}
 							</View>
 						</View>
 
@@ -610,401 +586,401 @@ export default function AdminVideosScreen({ onLogout }: Props) {
 						)}
 					</>
 				) : (
-				<ScrollView
-					contentContainerStyle={styles.scrollContainer}
-					keyboardShouldPersistTaps="handled"
-				>
-					{/* Back to Chapters */}
-					<TouchableOpacity
-						style={styles.backButton}
-						onPress={handleBackToChapters}
+					<ScrollView
+						contentContainerStyle={styles.scrollContainer}
+						keyboardShouldPersistTaps="handled"
 					>
-						<Ionicons name="arrow-back" size={20} color="#4E87FF" />
-						<Text style={styles.backButtonText}>Back to Chapters</Text>
-					</TouchableOpacity>
+						{/* Back to Chapters */}
+						<TouchableOpacity
+							style={styles.backButton}
+							onPress={handleBackToChapters}
+						>
+							<Ionicons name="arrow-back" size={20} color="#4E87FF" />
+							<Text style={styles.backButtonText}>Back to Chapters</Text>
+						</TouchableOpacity>
 
-					{/* Chapter Info */}
-					<View style={styles.formCard}>
-						<View style={styles.chapterInfoHeader}>
-							<View style={styles.chapterInfoIcon}>
-								<Ionicons name="layers" size={24} color="#4E87FF" />
-							</View>
-							<View style={styles.chapterInfoContent}>
-								<Text style={styles.chapterInfoTitle}>{selectedChapter?.name}</Text>
-								<Text style={styles.chapterInfoSubtitle}>
-									Chapter {selectedChapter?.number} • {subject} • Standard {standard}
-								</Text>
+						{/* Chapter Info */}
+						<View style={styles.formCard}>
+							<View style={styles.chapterInfoHeader}>
+								<View style={styles.chapterInfoIcon}>
+									<Ionicons name="layers" size={24} color="#4E87FF" />
+								</View>
+								<View style={styles.chapterInfoContent}>
+									<Text style={styles.chapterInfoTitle}>{selectedChapter?.name}</Text>
+									<Text style={styles.chapterInfoSubtitle}>
+										Chapter {selectedChapter?.number} • {subject} • Standard {standard}
+									</Text>
+								</View>
 							</View>
 						</View>
-					</View>
 
-					{/* Concept Selection */}
-					<View style={[styles.formCard, { zIndex: showConceptDropdown ? 1000 : 1 }]}>
-						<Text style={styles.sectionTitle}>Select Concept Type</Text>
-						<View style={[styles.inputGroup, showConceptDropdown && styles.inputGroupDropdownOpen]}>
-							<Text style={styles.label}>Concept *</Text>
-							<TouchableOpacity
-								style={styles.dropdown}
-								onPress={() => {
-									setShowConceptDropdown(!showConceptDropdown);
-									setShowSubjectDropdown(false);
-									setShowStandardDropdown(false);
-								}}
-							>
-								<Text style={[styles.dropdownText, !concept && styles.placeholder]}>
-									{concept || 'Select Concept'}
-								</Text>
-								<Ionicons
-									name={showConceptDropdown ? 'chevron-up' : 'chevron-down'}
-									size={20}
-									color="#6B7280"
-								/>
-							</TouchableOpacity>
-							{showConceptDropdown && (
-								<View 
-									style={styles.dropdownList}
-									onStartShouldSetResponder={() => true}
-									onMoveShouldSetResponder={() => true}
+						{/* Concept Selection */}
+						<View style={[styles.formCard, { zIndex: showConceptDropdown ? 1000 : 1 }]}>
+							<Text style={styles.sectionTitle}>Select Concept Type</Text>
+							<View style={[styles.inputGroup, showConceptDropdown && styles.inputGroupDropdownOpen]}>
+								<Text style={styles.label}>Concept *</Text>
+								<TouchableOpacity
+									style={styles.dropdown}
+									onPress={() => {
+										setShowConceptDropdown(!showConceptDropdown);
+										setShowSubjectDropdown(false);
+										setShowStandardDropdown(false);
+									}}
 								>
-									<ScrollView 
-										style={styles.dropdownScrollView}
-										contentContainerStyle={styles.dropdownScrollContent}
-										nestedScrollEnabled={Platform.OS === 'android'}
-										showsVerticalScrollIndicator={true}
-										keyboardShouldPersistTaps="handled"
-										bounces={Platform.OS === 'ios'}
+									<Text style={[styles.dropdownText, !concept && styles.placeholder]}>
+										{concept || 'Select Concept'}
+									</Text>
+									<Ionicons
+										name={showConceptDropdown ? 'chevron-up' : 'chevron-down'}
+										size={20}
+										color="#6B7280"
+									/>
+								</TouchableOpacity>
+								{showConceptDropdown && (
+									<View
+										style={styles.dropdownList}
 										onStartShouldSetResponder={() => true}
 										onMoveShouldSetResponder={() => true}
-										onStartShouldSetResponderCapture={() => true}
-										onMoveShouldSetResponderCapture={() => true}
 									>
-										{CONCEPTS.map((con) => (
-											<TouchableOpacity
-												key={con}
-												style={styles.dropdownItem}
-												onPress={() => {
-													setConcept(con);
-													setShowConceptDropdown(false);
-													loadContent();
-												}}
-												activeOpacity={0.7}
-											>
-												<Text style={styles.dropdownItemText}>{con}</Text>
-											</TouchableOpacity>
-										))}
-									</ScrollView>
-								</View>
-							)}
-						</View>
-					</View>
-
-					{/* Content Type Toggle - Always Visible */}
-					{selectedChapter && (
-						<View style={styles.formCard}>
-							<View style={styles.toggleContainer}>
-								<TouchableOpacity
-									style={[
-										styles.toggleButton,
-										contentType === 'video' && styles.toggleButtonActive,
-									]}
-									onPress={() => setContentType('video')}
-								>
-									<Ionicons name="videocam-outline" size={20} color={contentType === 'video' ? '#FFFFFF' : '#6B7280'} />
-									<Text style={[styles.toggleButtonText, contentType === 'video' && styles.toggleButtonTextActive]}>
-										Videos ({videos.filter(v => v.videoUrl && v.videoUrl.trim() !== '').length})
-									</Text>
-								</TouchableOpacity>
-								<TouchableOpacity
-									style={[
-										styles.toggleButton,
-										contentType === 'pdf' && styles.toggleButtonActive,
-									]}
-									onPress={() => setContentType('pdf')}
-								>
-									<Ionicons name="document-text-outline" size={20} color={contentType === 'pdf' ? '#FFFFFF' : '#6B7280'} />
-									<Text style={[styles.toggleButtonText, contentType === 'pdf' && styles.toggleButtonTextActive]}>
-										PDFs ({pdfs.filter(p => p.pdfUrl && p.pdfUrl.trim() !== '').length})
-									</Text>
-								</TouchableOpacity>
+										<ScrollView
+											style={styles.dropdownScrollView}
+											contentContainerStyle={styles.dropdownScrollContent}
+											nestedScrollEnabled={Platform.OS === 'android'}
+											showsVerticalScrollIndicator={true}
+											keyboardShouldPersistTaps="handled"
+											bounces={Platform.OS === 'ios'}
+											onStartShouldSetResponder={() => true}
+											onMoveShouldSetResponder={() => true}
+											onStartShouldSetResponderCapture={() => true}
+											onMoveShouldSetResponderCapture={() => true}
+										>
+											{CONCEPTS.map((con) => (
+												<TouchableOpacity
+													key={con}
+													style={styles.dropdownItem}
+													onPress={() => {
+														setConcept(con);
+														setShowConceptDropdown(false);
+														loadContent();
+													}}
+													activeOpacity={0.7}
+												>
+													<Text style={styles.dropdownItemText}>{con}</Text>
+												</TouchableOpacity>
+											))}
+										</ScrollView>
+									</View>
+								)}
 							</View>
-
-							{contentType === 'video' ? (
-								<>
-									<Text style={styles.sectionTitle}>Add Video</Text>
-									<TextInput
-										style={styles.input}
-										placeholder="Video Name (optional)"
-										value={videoName}
-										onChangeText={setVideoName}
-									/>
-									<TextInput
-										style={styles.input}
-										placeholder="Video URL (YouTube or direct link)"
-										value={videoUrl}
-										onChangeText={setVideoUrl}
-									/>
-									<Text style={styles.label}>Or Upload Video File(s)</Text>
-									<TouchableOpacity style={styles.uploadButton} onPress={pickVideo}>
-										<Ionicons name="cloud-upload-outline" size={20} color="#4E87FF" />
-										<Text style={styles.uploadButtonText}>
-											{videoUris.length > 0 ? `${videoUris.length} video(s) selected` : videoFileName || 'Select Video File(s)'}
-										</Text>
-									</TouchableOpacity>
-									{videoUris.length > 0 && (
-										<View style={styles.fileList}>
-											{videoUris.map((video, index) => (
-												<View key={index} style={styles.fileItem}>
-													<Ionicons name="videocam" size={16} color="#4E87FF" />
-													<Text style={styles.fileItemText} numberOfLines={1}>{video.name}</Text>
-													<TouchableOpacity
-														onPress={() => {
-															const newVideos = videoUris.filter((_, i) => i !== index);
-															setVideoUris(newVideos);
-														}}
-													>
-														<Ionicons name="close-circle" size={18} color="#EF4444" />
-													</TouchableOpacity>
-												</View>
-											))}
-										</View>
-									)}
-									<TouchableOpacity
-										style={styles.submitButton}
-										onPress={handleCreateVideo}
-										disabled={loading}
-									>
-										{loading ? (
-											<ActivityIndicator size="small" color="#FFFFFF" />
-										) : (
-											<Text style={styles.submitButtonText}>Add Video</Text>
-										)}
-									</TouchableOpacity>
-
-									{/* Videos List */}
-									{loadingContent ? (
-										<ActivityIndicator size="large" color="#4E87FF" style={styles.loader} />
-									) : videos.filter(v => v.videoUrl && v.videoUrl.trim() !== '').length > 0 ? (
-										<View style={styles.contentList}>
-											<Text style={styles.listTitle}>
-												{concept ? `Videos in ${concept}` : 'All Videos'} ({videos.filter(v => v.videoUrl && v.videoUrl.trim() !== '').length})
-											</Text>
-											{videos.filter(v => v.videoUrl && v.videoUrl.trim() !== '').map((video) => (
-												<View key={video.id} style={styles.contentItem}>
-													<View style={styles.contentItemHeader}>
-														<Ionicons name="videocam" size={20} color="#4E87FF" />
-														<View style={styles.contentItemInfo}>
-															<Text style={styles.contentItemTitle}>{video.videoName || 'Untitled Video'}</Text>
-															<Text style={styles.contentItemSubtitle}>
-																{selectedChapter?.name} • {video.concept}
-															</Text>
-															{video.videoUrl && (
-																<Text style={styles.contentItemUrl} numberOfLines={1}>
-																	{video.videoUrl.length > 50 ? video.videoUrl.substring(0, 50) + '...' : video.videoUrl}
-																</Text>
-															)}
-														</View>
-													</View>
-													<View style={styles.contentItemActions}>
-														<TouchableOpacity
-															style={styles.actionButton}
-															onPress={() => {
-																// TODO: Implement edit functionality
-																Alert.alert('Edit Video', 'Edit functionality coming soon');
-															}}
-														>
-															<Ionicons name="pencil-outline" size={18} color="#4E87FF" />
-														</TouchableOpacity>
-														<TouchableOpacity
-															style={styles.actionButton}
-															onPress={() => {
-																Alert.alert(
-																	'Delete Video',
-																	'Are you sure you want to delete this video?',
-																	[
-																		{ text: 'Cancel', style: 'cancel' },
-																		{
-																			text: 'Delete',
-																			style: 'destructive',
-																			onPress: async () => {
-																				try {
-																					const apiUrl = getApiUrl(subject);
-																					if (!apiUrl) return;
-
-																					const response = await fetch(apiUrl, {
-																						method: 'POST',
-																						headers: { 'Content-Type': 'application/json' },
-																						body: JSON.stringify({
-																							action: 'deleteVideo',
-																							videoId: video.id,
-																							chapterNumber: selectedChapter?.number,
-																						}),
-																					});
-
-																					const data = await response.json();
-																					if (data.success) {
-																						Alert.alert('Success', 'Video deleted successfully');
-																						loadContent();
-																					} else {
-																						Alert.alert('Error', data.error || 'Failed to delete video');
-																					}
-																				} catch (error: any) {
-																					Alert.alert('Error', 'Failed to delete video: ' + error.message);
-																				}
-																			},
-																		},
-																	]
-																);
-															}}
-														>
-															<Ionicons name="trash-outline" size={18} color="#EF4444" />
-														</TouchableOpacity>
-													</View>
-												</View>
-											))}
-										</View>
-									) : (
-										<Text style={styles.emptyText}>
-											{concept ? `No videos found for ${concept}` : 'No videos found'}
-										</Text>
-									)}
-								</>
-							) : (
-								<>
-									<Text style={styles.sectionTitle}>Add PDF</Text>
-									<TextInput
-										style={styles.input}
-										placeholder="PDF Name"
-										value={pdfName}
-										onChangeText={setPdfName}
-									/>
-									<TouchableOpacity style={styles.uploadButton} onPress={pickPDF}>
-										<Ionicons name="document-attach-outline" size={20} color="#4E87FF" />
-										<Text style={styles.uploadButtonText}>
-											{pdfUris.length > 0 ? `${pdfUris.length} PDF(s) selected` : pdfFileName || 'Select PDF File(s)'}
-										</Text>
-									</TouchableOpacity>
-									{pdfUris.length > 0 && (
-										<View style={styles.fileList}>
-											{pdfUris.map((pdf, index) => (
-												<View key={index} style={styles.fileItem}>
-													<Ionicons name="document-text" size={16} color="#4E87FF" />
-													<Text style={styles.fileItemText} numberOfLines={1}>{pdf.name}</Text>
-													<TouchableOpacity
-														onPress={() => {
-															const newPDFs = pdfUris.filter((_, i) => i !== index);
-															setPdfUris(newPDFs);
-														}}
-													>
-														<Ionicons name="close-circle" size={18} color="#EF4444" />
-													</TouchableOpacity>
-												</View>
-											))}
-										</View>
-									)}
-									<TouchableOpacity
-										style={styles.submitButton}
-										onPress={handleCreatePDF}
-										disabled={loading}
-									>
-										{loading ? (
-											<ActivityIndicator size="small" color="#FFFFFF" />
-										) : (
-											<Text style={styles.submitButtonText}>Add PDF</Text>
-										)}
-									</TouchableOpacity>
-
-									{/* PDFs List */}
-									{loadingContent ? (
-										<ActivityIndicator size="large" color="#4E87FF" style={styles.loader} />
-									) : pdfs.filter(p => p.pdfUrl && p.pdfUrl.trim() !== '').length > 0 ? (
-										<View style={styles.contentList}>
-											<Text style={styles.listTitle}>
-												{concept ? `PDFs in ${concept}` : 'All PDFs'} ({pdfs.filter(p => p.pdfUrl && p.pdfUrl.trim() !== '').length})
-											</Text>
-											{pdfs.filter(p => p.pdfUrl && p.pdfUrl.trim() !== '').map((pdf) => (
-												<View key={pdf.id} style={styles.contentItem}>
-													<View style={styles.contentItemHeader}>
-														<Ionicons name="document-text" size={20} color="#4E87FF" />
-														<View style={styles.contentItemInfo}>
-															<Text style={styles.contentItemTitle}>{pdf.pdfName || 'Untitled PDF'}</Text>
-															<Text style={styles.contentItemSubtitle}>
-																{selectedChapter?.name} • {pdf.concept}
-															</Text>
-															{pdf.pdfUrl && (
-																<Text style={styles.contentItemUrl} numberOfLines={1}>
-																	{pdf.pdfUrl.length > 50 ? pdf.pdfUrl.substring(0, 50) + '...' : pdf.pdfUrl}
-																</Text>
-															)}
-														</View>
-													</View>
-													<View style={styles.contentItemActions}>
-														<TouchableOpacity
-															style={styles.actionButton}
-															onPress={() => {
-																// TODO: Implement edit functionality
-																Alert.alert('Edit PDF', 'Edit functionality coming soon');
-															}}
-														>
-															<Ionicons name="pencil-outline" size={18} color="#4E87FF" />
-														</TouchableOpacity>
-														<TouchableOpacity
-															style={styles.actionButton}
-															onPress={() => {
-																Alert.alert(
-																	'Delete PDF',
-																	'Are you sure you want to delete this PDF?',
-																	[
-																		{ text: 'Cancel', style: 'cancel' },
-																		{
-																			text: 'Delete',
-																			style: 'destructive',
-																			onPress: async () => {
-																				try {
-																					const apiUrl = getApiUrl(subject);
-																					if (!apiUrl) return;
-
-																					const response = await fetch(apiUrl, {
-																						method: 'POST',
-																						headers: { 'Content-Type': 'application/json' },
-																						body: JSON.stringify({
-																							action: 'deletePDF',
-																							pdfId: pdf.id,
-																							chapterNumber: selectedChapter?.number,
-																						}),
-																					});
-
-																					const data = await response.json();
-																					if (data.success) {
-																						Alert.alert('Success', 'PDF deleted successfully');
-																						loadContent();
-																					} else {
-																						Alert.alert('Error', data.error || 'Failed to delete PDF');
-																					}
-																				} catch (error: any) {
-																					Alert.alert('Error', 'Failed to delete PDF: ' + error.message);
-																				}
-																			},
-																		},
-																	]
-																);
-															}}
-														>
-															<Ionicons name="trash-outline" size={18} color="#EF4444" />
-														</TouchableOpacity>
-													</View>
-												</View>
-											))}
-										</View>
-									) : (
-										<Text style={styles.emptyText}>
-											{concept ? `No PDFs found for ${concept}` : 'No PDFs found'}
-										</Text>
-									)}
-								</>
-							)}
 						</View>
-					)}
-				</ScrollView>
+
+						{/* Content Type Toggle - Always Visible */}
+						{selectedChapter && (
+							<View style={styles.formCard}>
+								<View style={styles.toggleContainer}>
+									<TouchableOpacity
+										style={[
+											styles.toggleButton,
+											contentType === 'video' && styles.toggleButtonActive,
+										]}
+										onPress={() => setContentType('video')}
+									>
+										<Ionicons name="videocam-outline" size={20} color={contentType === 'video' ? '#FFFFFF' : '#6B7280'} />
+										<Text style={[styles.toggleButtonText, contentType === 'video' && styles.toggleButtonTextActive]}>
+											Videos ({videos.filter(v => v.videoUrl && v.videoUrl.trim() !== '').length})
+										</Text>
+									</TouchableOpacity>
+									<TouchableOpacity
+										style={[
+											styles.toggleButton,
+											contentType === 'pdf' && styles.toggleButtonActive,
+										]}
+										onPress={() => setContentType('pdf')}
+									>
+										<Ionicons name="document-text-outline" size={20} color={contentType === 'pdf' ? '#FFFFFF' : '#6B7280'} />
+										<Text style={[styles.toggleButtonText, contentType === 'pdf' && styles.toggleButtonTextActive]}>
+											PDFs ({pdfs.filter(p => p.pdfUrl && p.pdfUrl.trim() !== '').length})
+										</Text>
+									</TouchableOpacity>
+								</View>
+
+								{contentType === 'video' ? (
+									<>
+										<Text style={styles.sectionTitle}>Add Video</Text>
+										<TextInput
+											style={styles.input}
+											placeholder="Video Name (optional)"
+											value={videoName}
+											onChangeText={setVideoName}
+										/>
+										<TextInput
+											style={styles.input}
+											placeholder="Video URL (YouTube or direct link)"
+											value={videoUrl}
+											onChangeText={setVideoUrl}
+										/>
+										<Text style={styles.label}>Or Upload Video File(s)</Text>
+										<TouchableOpacity style={styles.uploadButton} onPress={pickVideo}>
+											<Ionicons name="cloud-upload-outline" size={20} color="#4E87FF" />
+											<Text style={styles.uploadButtonText}>
+												{videoUris.length > 0 ? `${videoUris.length} video(s) selected` : videoFileName || 'Select Video File(s)'}
+											</Text>
+										</TouchableOpacity>
+										{videoUris.length > 0 && (
+											<View style={styles.fileList}>
+												{videoUris.map((video, index) => (
+													<View key={index} style={styles.fileItem}>
+														<Ionicons name="videocam" size={16} color="#4E87FF" />
+														<Text style={styles.fileItemText} numberOfLines={1}>{video.name}</Text>
+														<TouchableOpacity
+															onPress={() => {
+																const newVideos = videoUris.filter((_, i) => i !== index);
+																setVideoUris(newVideos);
+															}}
+														>
+															<Ionicons name="close-circle" size={18} color="#EF4444" />
+														</TouchableOpacity>
+													</View>
+												))}
+											</View>
+										)}
+										<TouchableOpacity
+											style={styles.submitButton}
+											onPress={handleCreateVideo}
+											disabled={loading}
+										>
+											{loading ? (
+												<ActivityIndicator size="small" color="#FFFFFF" />
+											) : (
+												<Text style={styles.submitButtonText}>Add Video</Text>
+											)}
+										</TouchableOpacity>
+
+										{/* Videos List */}
+										{loadingContent ? (
+											<ActivityIndicator size="large" color="#4E87FF" style={styles.loader} />
+										) : videos.filter(v => v.videoUrl && v.videoUrl.trim() !== '').length > 0 ? (
+											<View style={styles.contentList}>
+												<Text style={styles.listTitle}>
+													{concept ? `Videos in ${concept}` : 'All Videos'} ({videos.filter(v => v.videoUrl && v.videoUrl.trim() !== '').length})
+												</Text>
+												{videos.filter(v => v.videoUrl && v.videoUrl.trim() !== '').map((video) => (
+													<View key={video.id} style={styles.contentItem}>
+														<View style={styles.contentItemHeader}>
+															<Ionicons name="videocam" size={20} color="#4E87FF" />
+															<View style={styles.contentItemInfo}>
+																<Text style={styles.contentItemTitle}>{video.videoName || 'Untitled Video'}</Text>
+																<Text style={styles.contentItemSubtitle}>
+																	{selectedChapter?.name} • {video.concept}
+																</Text>
+																{video.videoUrl && (
+																	<Text style={styles.contentItemUrl} numberOfLines={1}>
+																		{video.videoUrl.length > 50 ? video.videoUrl.substring(0, 50) + '...' : video.videoUrl}
+																	</Text>
+																)}
+															</View>
+														</View>
+														<View style={styles.contentItemActions}>
+															<TouchableOpacity
+																style={styles.actionButton}
+																onPress={() => {
+																	// TODO: Implement edit functionality
+																	Alert.alert('Edit Video', 'Edit functionality coming soon');
+																}}
+															>
+																<Ionicons name="pencil-outline" size={18} color="#4E87FF" />
+															</TouchableOpacity>
+															<TouchableOpacity
+																style={styles.actionButton}
+																onPress={() => {
+																	Alert.alert(
+																		'Delete Video',
+																		'Are you sure you want to delete this video?',
+																		[
+																			{ text: 'Cancel', style: 'cancel' },
+																			{
+																				text: 'Delete',
+																				style: 'destructive',
+																				onPress: async () => {
+																					try {
+																						const apiUrl = getApiUrl(subject);
+																						if (!apiUrl) return;
+
+																						const response = await fetch(apiUrl, {
+																							method: 'POST',
+																							headers: { 'Content-Type': 'application/json' },
+																							body: JSON.stringify({
+																								action: 'deleteVideo',
+																								videoId: video.id,
+																								chapterNumber: selectedChapter?.number,
+																							}),
+																						});
+
+																						const data = await response.json();
+																						if (data.success) {
+																							Alert.alert('Success', 'Video deleted successfully');
+																							loadContent();
+																						} else {
+																							Alert.alert('Error', data.error || 'Failed to delete video');
+																						}
+																					} catch (error: any) {
+																						Alert.alert('Error', 'Failed to delete video: ' + error.message);
+																					}
+																				},
+																			},
+																		]
+																	);
+																}}
+															>
+																<Ionicons name="trash-outline" size={18} color="#EF4444" />
+															</TouchableOpacity>
+														</View>
+													</View>
+												))}
+											</View>
+										) : (
+											<Text style={styles.emptyText}>
+												{concept ? `No videos found for ${concept}` : 'No videos found'}
+											</Text>
+										)}
+									</>
+								) : (
+									<>
+										<Text style={styles.sectionTitle}>Add PDF</Text>
+										<TextInput
+											style={styles.input}
+											placeholder="PDF Name"
+											value={pdfName}
+											onChangeText={setPdfName}
+										/>
+										<TouchableOpacity style={styles.uploadButton} onPress={pickPDF}>
+											<Ionicons name="document-attach-outline" size={20} color="#4E87FF" />
+											<Text style={styles.uploadButtonText}>
+												{pdfUris.length > 0 ? `${pdfUris.length} PDF(s) selected` : pdfFileName || 'Select PDF File(s)'}
+											</Text>
+										</TouchableOpacity>
+										{pdfUris.length > 0 && (
+											<View style={styles.fileList}>
+												{pdfUris.map((pdf, index) => (
+													<View key={index} style={styles.fileItem}>
+														<Ionicons name="document-text" size={16} color="#4E87FF" />
+														<Text style={styles.fileItemText} numberOfLines={1}>{pdf.name}</Text>
+														<TouchableOpacity
+															onPress={() => {
+																const newPDFs = pdfUris.filter((_, i) => i !== index);
+																setPdfUris(newPDFs);
+															}}
+														>
+															<Ionicons name="close-circle" size={18} color="#EF4444" />
+														</TouchableOpacity>
+													</View>
+												))}
+											</View>
+										)}
+										<TouchableOpacity
+											style={styles.submitButton}
+											onPress={handleCreatePDF}
+											disabled={loading}
+										>
+											{loading ? (
+												<ActivityIndicator size="small" color="#FFFFFF" />
+											) : (
+												<Text style={styles.submitButtonText}>Add PDF</Text>
+											)}
+										</TouchableOpacity>
+
+										{/* PDFs List */}
+										{loadingContent ? (
+											<ActivityIndicator size="large" color="#4E87FF" style={styles.loader} />
+										) : pdfs.filter(p => p.pdfUrl && p.pdfUrl.trim() !== '').length > 0 ? (
+											<View style={styles.contentList}>
+												<Text style={styles.listTitle}>
+													{concept ? `PDFs in ${concept}` : 'All PDFs'} ({pdfs.filter(p => p.pdfUrl && p.pdfUrl.trim() !== '').length})
+												</Text>
+												{pdfs.filter(p => p.pdfUrl && p.pdfUrl.trim() !== '').map((pdf) => (
+													<View key={pdf.id} style={styles.contentItem}>
+														<View style={styles.contentItemHeader}>
+															<Ionicons name="document-text" size={20} color="#4E87FF" />
+															<View style={styles.contentItemInfo}>
+																<Text style={styles.contentItemTitle}>{pdf.pdfName || 'Untitled PDF'}</Text>
+																<Text style={styles.contentItemSubtitle}>
+																	{selectedChapter?.name} • {pdf.concept}
+																</Text>
+																{pdf.pdfUrl && (
+																	<Text style={styles.contentItemUrl} numberOfLines={1}>
+																		{pdf.pdfUrl.length > 50 ? pdf.pdfUrl.substring(0, 50) + '...' : pdf.pdfUrl}
+																	</Text>
+																)}
+															</View>
+														</View>
+														<View style={styles.contentItemActions}>
+															<TouchableOpacity
+																style={styles.actionButton}
+																onPress={() => {
+																	// TODO: Implement edit functionality
+																	Alert.alert('Edit PDF', 'Edit functionality coming soon');
+																}}
+															>
+																<Ionicons name="pencil-outline" size={18} color="#4E87FF" />
+															</TouchableOpacity>
+															<TouchableOpacity
+																style={styles.actionButton}
+																onPress={() => {
+																	Alert.alert(
+																		'Delete PDF',
+																		'Are you sure you want to delete this PDF?',
+																		[
+																			{ text: 'Cancel', style: 'cancel' },
+																			{
+																				text: 'Delete',
+																				style: 'destructive',
+																				onPress: async () => {
+																					try {
+																						const apiUrl = getApiUrl(subject);
+																						if (!apiUrl) return;
+
+																						const response = await fetch(apiUrl, {
+																							method: 'POST',
+																							headers: { 'Content-Type': 'application/json' },
+																							body: JSON.stringify({
+																								action: 'deletePDF',
+																								pdfId: pdf.id,
+																								chapterNumber: selectedChapter?.number,
+																							}),
+																						});
+
+																						const data = await response.json();
+																						if (data.success) {
+																							Alert.alert('Success', 'PDF deleted successfully');
+																							loadContent();
+																						} else {
+																							Alert.alert('Error', data.error || 'Failed to delete PDF');
+																						}
+																					} catch (error: any) {
+																						Alert.alert('Error', 'Failed to delete PDF: ' + error.message);
+																					}
+																				},
+																			},
+																		]
+																	);
+																}}
+															>
+																<Ionicons name="trash-outline" size={18} color="#EF4444" />
+															</TouchableOpacity>
+														</View>
+													</View>
+												))}
+											</View>
+										) : (
+											<Text style={styles.emptyText}>
+												{concept ? `No PDFs found for ${concept}` : 'No PDFs found'}
+											</Text>
+										)}
+									</>
+								)}
+							</View>
+						)}
+					</ScrollView>
 				)}
 			</ScrollView>
 		</KeyboardAvoidingView>
@@ -1091,33 +1067,40 @@ const styles = StyleSheet.create({
 		top: '100%',
 		left: 0,
 		right: 0,
-		backgroundColor: '#FFFFFF',
-		borderRadius: 12,
-		borderWidth: 1,
-		borderColor: '#E5E7EB',
+		zIndex: 10000,
 		marginTop: 4,
+		borderWidth: 1,
+		borderColor: '#D1D5DB',
+		borderRadius: 8,
+		backgroundColor: '#FFFFFF',
 		maxHeight: 200,
 		shadowColor: '#000',
-		shadowOffset: { width: 0, height: 4 },
+		shadowOffset: { width: 0, height: 2 },
 		shadowOpacity: 0.1,
-		shadowRadius: 8,
-		elevation: 5,
-		zIndex: 1000,
+		shadowRadius: 4,
+		elevation: Platform.OS === 'android' ? 20 : 15,
+		overflow: 'hidden',
 	},
 	dropdownScrollView: {
 		maxHeight: 200,
+		flexGrow: 0,
 	},
 	dropdownScrollContent: {
 		paddingVertical: 4,
 	},
 	dropdownItem: {
-		padding: 14,
+		paddingVertical: 14,
+		paddingHorizontal: 16,
 		borderBottomWidth: 1,
 		borderBottomColor: '#F3F4F6',
+		minHeight: 48,
+		justifyContent: 'center',
 	},
 	dropdownItemText: {
 		fontSize: 16,
 		color: '#111827',
+		fontWeight: '500',
+		lineHeight: 20,
 	},
 	toggleContainer: {
 		flexDirection: 'row',

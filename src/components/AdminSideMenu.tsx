@@ -48,7 +48,7 @@ export default function AdminSideMenu({ visible, onClose, onLogout }: Props) {
 		if (visible) {
 			// Show modal first, then animate
 			setModalVisible(true);
-			
+
 			// Reset animation values
 			slideAnim.setValue(-menuWidth);
 			backdropOpacity.setValue(0);
@@ -95,7 +95,7 @@ export default function AdminSideMenu({ visible, onClose, onLogout }: Props) {
 			await AsyncStorage.removeItem('@auth_session');
 			await AsyncStorage.removeItem('@auth_user');
 			await AsyncStorage.removeItem('@remember_me');
-			
+
 			// Call the logout callback from App.tsx
 			// The callback will handle updating app state and navigation
 			if (onLogout) {
@@ -141,11 +141,13 @@ export default function AdminSideMenu({ visible, onClose, onLogout }: Props) {
 							opacity: backdropOpacity,
 						},
 					]}
+					pointerEvents={visible ? 'auto' : 'none'}
 				>
 					<TouchableOpacity
 						style={StyleSheet.absoluteFill}
 						activeOpacity={1}
 						onPress={onClose}
+						delayPressIn={0}
 					/>
 				</Animated.View>
 				<Animated.View
@@ -158,6 +160,7 @@ export default function AdminSideMenu({ visible, onClose, onLogout }: Props) {
 							paddingBottom: insets.bottom + 20,
 						},
 					]}
+					pointerEvents="auto"
 				>
 					<View style={styles.menuContent}>
 						<ScrollView style={styles.sideMenuScroll} showsVerticalScrollIndicator={false}>
@@ -181,36 +184,38 @@ export default function AdminSideMenu({ visible, onClose, onLogout }: Props) {
 								{menuItems.map((item) => {
 									const isActive = activeMenuItem === item.route || currentRoute === item.route;
 									return (
-									<TouchableOpacity
-										key={item.route}
-										style={[
-											styles.sideMenuItem,
-											isActive && styles.sideMenuItemActive,
-										]}
-										onPress={() => {
-											setActiveMenuItem(null);
-											handleNavigate(item.route);
-										}}
-										activeOpacity={0.7}
-										delayPressIn={0}
-									>
+										<TouchableOpacity
+											key={item.route}
+											style={[
+												styles.sideMenuItem,
+												isActive && styles.sideMenuItemActive,
+											]}
+											onPress={() => {
+												setActiveMenuItem(null);
+												handleNavigate(item.route);
+											}}
+											activeOpacity={0.7}
+											delayPressIn={0}
+											delayPressOut={0}
+											hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+										>
 											<Text style={[
 												styles.sideMenuItemText,
 												isActive && styles.sideMenuItemTextActive,
 											]}>
 												{item.name}
 											</Text>
-											<Ionicons 
-												name="chevron-forward" 
-												size={20} 
-												color={isActive ? PRIMARY_BLUE : TEXT_SECONDARY} 
+											<Ionicons
+												name="chevron-forward"
+												size={20}
+												color={isActive ? PRIMARY_BLUE : TEXT_SECONDARY}
 											/>
 										</TouchableOpacity>
 									);
 								})}
 							</View>
 						</ScrollView>
-						
+
 						{/* Logout - Fixed at bottom */}
 						<View style={styles.logoutContainer}>
 							<TouchableOpacity
@@ -224,6 +229,8 @@ export default function AdminSideMenu({ visible, onClose, onLogout }: Props) {
 								}}
 								activeOpacity={0.7}
 								delayPressIn={0}
+								delayPressOut={0}
+								hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
 							>
 								<Text style={styles.sideMenuLogoutText}>Logout</Text>
 							</TouchableOpacity>
@@ -250,7 +257,7 @@ const styles = StyleSheet.create({
 		width: menuWidth,
 		height: '100%',
 		backgroundColor: BG_LIGHT_BLUE,
-		zIndex: 999,
+		zIndex: 1000,
 		shadowColor: '#000',
 		shadowOffset: { width: 2, height: 0 },
 		shadowOpacity: 0.25,

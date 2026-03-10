@@ -56,6 +56,7 @@ import AIChatbotButton from './src/components/AIChatbotButton';
 import CustomTabBar from './src/components/TabBar';
 import { syncProfileFromAuth } from './src/utils/auth';
 import { preloadAllData } from './src/services/preloadService';
+import { SubjectProvider } from './src/context/SubjectContext';
 
 const ONBOARDING_KEY = '@ssv_onboarding_completed';
 
@@ -82,12 +83,12 @@ export default function App() {
 			try {
 				const SECURITY_SETTINGS_KEY = '@admin_security_settings';
 				const settings = await AsyncStorage.getItem(SECURITY_SETTINGS_KEY);
-				
+
 				if (settings) {
 					const parsed = JSON.parse(settings);
 					// Handle new format (screenCaptureEnabled) or old format (screenshotEnabled/screenRecordingEnabled)
 					let shouldPrevent = false;
-					
+
 					if (parsed.screenCaptureEnabled !== undefined) {
 						// New format
 						shouldPrevent = !parsed.screenCaptureEnabled;
@@ -98,7 +99,7 @@ export default function App() {
 						// No valid setting found, default to allow
 						shouldPrevent = false;
 					}
-					
+
 					if (shouldPrevent) {
 						await ScreenCapture.preventScreenCaptureAsync();
 						console.log('✅ Screen capture prevented (screenshots and recording)');
@@ -122,10 +123,10 @@ export default function App() {
 				}
 			}
 		};
-		
+
 		// Apply settings on mount
 		applySecuritySettings();
-		
+
 		// Handle app state changes (foreground/background)
 		const handleAppStateChange = async (nextAppState: AppStateStatus) => {
 			if (nextAppState === 'active') {
@@ -133,9 +134,9 @@ export default function App() {
 				await applySecuritySettings();
 			}
 		};
-		
+
 		const appStateSubscription = AppState.addEventListener('change', handleAppStateChange);
-		
+
 		// Listen for screenshot attempts (Android)
 		let screenshotSubscription: any = null;
 		try {
@@ -146,7 +147,7 @@ export default function App() {
 			// Screenshot listener may not be available on all platforms
 			console.log('Screenshot listener not available');
 		}
-		
+
 		return () => {
 			appStateSubscription?.remove();
 			if (screenshotSubscription) {
@@ -171,12 +172,12 @@ export default function App() {
 				const authSession = await AsyncStorage.getItem('@auth_session');
 				const authUser = await AsyncStorage.getItem('@auth_user');
 				const hasSession = authSession === 'active' && authUser !== null;
-				
+
 				if (hasSession && authUser) {
 					try {
 						const userData = JSON.parse(authUser);
 						setUserRole(userData.role || 'user');
-						
+
 						// Preload all data for authenticated user
 						if (userData.role !== 'admin') {
 							preloadAllData(userData.standard, userData.studentId).catch(err => {
@@ -187,7 +188,7 @@ export default function App() {
 						setUserRole('user');
 					}
 				}
-				
+
 				setIsAuthed(hasSession);
 
 				// Navigate based on state
@@ -215,7 +216,7 @@ export default function App() {
 		const authSession = await AsyncStorage.getItem('@auth_session');
 		const authUser = await AsyncStorage.getItem('@auth_user');
 		const hasSession = authSession === 'active' && authUser !== null;
-		
+
 		if (hasSession && authUser) {
 			try {
 				const userData = JSON.parse(authUser);
@@ -284,150 +285,152 @@ export default function App() {
 	}
 
 	return (
-		<SafeAreaProvider>
-			<View style={{ flex: 1, backgroundColor: '#F0F7FF' }}>
-				<NavigationContainer ref={navigationRef}>
-				{isAuthed && appState === 'authenticated' ? (
-					userRole === 'admin' ? (
-						<AdminStackNavigator onLogout={handleLogout} />
-					) : (
-						<StudentTabNavigator onLogout={handleLogout} />
-					)
-				) : (
-					<AuthStack.Navigator 
-						screenOptions={{ headerShown: false }}
-						initialRouteName={goDirectlyToLogin ? 'SSVLogin' : 'AuthChoice'}
-					>
-						<AuthStack.Screen name="SSVLogin">
-							{({ navigation }) => (
-								<LoginScreen
-									onLoggedIn={async () => {
-										// Get user role from stored data
-										const authUser = await AsyncStorage.getItem('@auth_user');
-										if (authUser) {
-											try {
-												const userData = JSON.parse(authUser);
-												setUserRole(userData.role || 'user');
-												
-												// Preload all data after login
-												if (userData.role !== 'admin') {
-													preloadAllData(userData.standard, userData.studentId).catch(err => {
-														console.error('Error preloading data after login:', err);
-													});
+		<SubjectProvider>
+			<SafeAreaProvider>
+				<View style={{ flex: 1, backgroundColor: '#F0F7FF' }}>
+					<NavigationContainer ref={navigationRef}>
+						{isAuthed && appState === 'authenticated' ? (
+							userRole === 'admin' ? (
+								<AdminStackNavigator onLogout={handleLogout} />
+							) : (
+								<StudentTabNavigator onLogout={handleLogout} />
+							)
+						) : (
+							<AuthStack.Navigator
+								screenOptions={{ headerShown: false }}
+								initialRouteName={goDirectlyToLogin ? 'SSVLogin' : 'AuthChoice'}
+							>
+								<AuthStack.Screen name="SSVLogin">
+									{({ navigation }) => (
+										<LoginScreen
+											onLoggedIn={async () => {
+												// Get user role from stored data
+												const authUser = await AsyncStorage.getItem('@auth_user');
+												if (authUser) {
+													try {
+														const userData = JSON.parse(authUser);
+														setUserRole(userData.role || 'user');
+
+														// Preload all data after login
+														if (userData.role !== 'admin') {
+															preloadAllData(userData.standard, userData.studentId).catch(err => {
+																console.error('Error preloading data after login:', err);
+															});
+														}
+													} catch {
+														setUserRole('user');
+													}
 												}
-											} catch {
-												setUserRole('user');
+												setIsAuthed(true);
+												setAppState('authenticated');
+												setGoDirectlyToLogin(false); // Reset flag
+											}}
+											onBack={() => {
+												setGoDirectlyToLogin(false);
+												navigation.navigate('AuthChoice');
+											}}
+											onCreateAccount={() => navigation.navigate('SSVSignup')}
+										/>
+									)}
+								</AuthStack.Screen>
+								<AuthStack.Screen name="AuthChoice">
+									{({ navigation }) => (
+										<AuthChoiceScreen
+											onSSVStudent={() => navigation.navigate('SSVLogin')}
+										/>
+									)}
+								</AuthStack.Screen>
+								<AuthStack.Screen name="SSVSignup">
+									{({ navigation }) => (
+										<SignupScreen
+											requiresCode={false}
+											onSignedUp={(phone, signupData) =>
+												navigation.navigate('OTP', { phone, signupData })
 											}
-										}
-										setIsAuthed(true);
-										setAppState('authenticated');
-										setGoDirectlyToLogin(false); // Reset flag
-									}}
-									onBack={() => {
-										setGoDirectlyToLogin(false);
-										navigation.navigate('AuthChoice');
-									}}
-									onCreateAccount={() => navigation.navigate('SSVSignup')}
-								/>
-							)}
-						</AuthStack.Screen>
-						<AuthStack.Screen name="AuthChoice">
-							{({ navigation }) => (
-								<AuthChoiceScreen
-									onSSVStudent={() => navigation.navigate('SSVLogin')}
-								/>
-							)}
-						</AuthStack.Screen>
-						<AuthStack.Screen name="SSVSignup">
-							{({ navigation }) => (
-								<SignupScreen
-									requiresCode={false}
-									onSignedUp={(phone, signupData) =>
-										navigation.navigate('OTP', { phone, signupData })
-									}
-									onBack={() => navigation.goBack()}
-									onLoggedIn={async () => {
-										// Get user role from stored data
-										const authUser = await AsyncStorage.getItem('@auth_user');
-										if (authUser) {
-											try {
-												const userData = JSON.parse(authUser);
-												setUserRole(userData.role || 'user');
-											} catch {
-												setUserRole('user');
-											}
-										} else {
-											setUserRole('user');
-										}
-										setIsAuthed(true);
-										setAppState('authenticated');
-									}}
-								/>
-							)}
-						</AuthStack.Screen>
-						<AuthStack.Screen name="OTP">
-							{({ navigation, route }) => (
-								<OTPScreen
-									phone={route.params?.phone || ''}
-									signupData={route.params?.signupData}
-									onBack={() => navigation.goBack()}
-									onVerified={async () => {
-										// After OTP verification, user is already created in OTP screen
-										// Get user role from stored data
-										const authUser = await AsyncStorage.getItem('@auth_user');
-										if (authUser) {
-											try {
-												const userData = JSON.parse(authUser);
-												setUserRole(userData.role || 'user');
-											} catch {
-												setUserRole('user');
-											}
-										} else {
-											setUserRole('user');
-										}
-										setIsAuthed(true);
-										setAppState('authenticated');
-									}}
-								/>
-							)}
-						</AuthStack.Screen>
-						<AuthStack.Screen name="Terms">
-							{({ navigation }) => (
-								<TermsAndConditionsScreen onBack={() => navigation.goBack()} />
-							)}
-						</AuthStack.Screen>
-						<AuthStack.Screen name="Privacy">
-							{({ navigation }) => (
-								<PrivacyPolicyScreen onBack={() => navigation.goBack()} />
-							)}
-						</AuthStack.Screen>
-						<AuthStack.Screen name="ForgotPassword">
-							{({ navigation }) => (
-								<ForgotPasswordScreen
-									onBack={() => navigation.goBack()}
-									onOTPSent={(studentId, email) => {
-										navigation.navigate('ResetPassword', { studentId, email });
-									}}
-								/>
-							)}
-						</AuthStack.Screen>
-						<AuthStack.Screen name="ResetPassword">
-							{({ navigation, route }) => (
-								<ResetPasswordScreen
-									studentId={route.params?.studentId || ''}
-									email={route.params?.email || ''}
-									onBack={() => navigation.goBack()}
-									onPasswordReset={() => {
-										navigation.navigate('SSVLogin');
-									}}
-								/>
-							)}
-						</AuthStack.Screen>
-					</AuthStack.Navigator>
-				)}
-			</NavigationContainer>
-			</View>
-		</SafeAreaProvider>
+											onBack={() => navigation.goBack()}
+											onLoggedIn={async () => {
+												// Get user role from stored data
+												const authUser = await AsyncStorage.getItem('@auth_user');
+												if (authUser) {
+													try {
+														const userData = JSON.parse(authUser);
+														setUserRole(userData.role || 'user');
+													} catch {
+														setUserRole('user');
+													}
+												} else {
+													setUserRole('user');
+												}
+												setIsAuthed(true);
+												setAppState('authenticated');
+											}}
+										/>
+									)}
+								</AuthStack.Screen>
+								<AuthStack.Screen name="OTP">
+									{({ navigation, route }) => (
+										<OTPScreen
+											phone={route.params?.phone || ''}
+											signupData={route.params?.signupData}
+											onBack={() => navigation.goBack()}
+											onVerified={async () => {
+												// After OTP verification, user is already created in OTP screen
+												// Get user role from stored data
+												const authUser = await AsyncStorage.getItem('@auth_user');
+												if (authUser) {
+													try {
+														const userData = JSON.parse(authUser);
+														setUserRole(userData.role || 'user');
+													} catch {
+														setUserRole('user');
+													}
+												} else {
+													setUserRole('user');
+												}
+												setIsAuthed(true);
+												setAppState('authenticated');
+											}}
+										/>
+									)}
+								</AuthStack.Screen>
+								<AuthStack.Screen name="Terms">
+									{({ navigation }) => (
+										<TermsAndConditionsScreen onBack={() => navigation.goBack()} />
+									)}
+								</AuthStack.Screen>
+								<AuthStack.Screen name="Privacy">
+									{({ navigation }) => (
+										<PrivacyPolicyScreen onBack={() => navigation.goBack()} />
+									)}
+								</AuthStack.Screen>
+								<AuthStack.Screen name="ForgotPassword">
+									{({ navigation }) => (
+										<ForgotPasswordScreen
+											onBack={() => navigation.goBack()}
+											onOTPSent={(studentId, email) => {
+												navigation.navigate('ResetPassword', { studentId, email });
+											}}
+										/>
+									)}
+								</AuthStack.Screen>
+								<AuthStack.Screen name="ResetPassword">
+									{({ navigation, route }) => (
+										<ResetPasswordScreen
+											studentId={route.params?.studentId || ''}
+											email={route.params?.email || ''}
+											onBack={() => navigation.goBack()}
+											onPasswordReset={() => {
+												navigation.navigate('SSVLogin');
+											}}
+										/>
+									)}
+								</AuthStack.Screen>
+							</AuthStack.Navigator>
+						)}
+					</NavigationContainer>
+				</View>
+			</SafeAreaProvider>
+		</SubjectProvider>
 	);
 }
 
@@ -479,18 +482,18 @@ function CourseStackNavigator() {
 					<UserGuideScreen onBack={() => navigation.goBack()} />
 				)}
 			</CourseStack.Screen>
-			<CourseStack.Screen 
-				name="Review" 
+			<CourseStack.Screen
+				name="Review"
 				component={ReviewScreen}
-				options={{ 
+				options={{
 					headerShown: false,
 					gestureEnabled: true,
 				}}
 			/>
-			<CourseStack.Screen 
-				name="ReviewsDisplay" 
+			<CourseStack.Screen
+				name="ReviewsDisplay"
 				component={ReviewsDisplayScreen}
-				options={{ 
+				options={{
 					headerShown: false,
 					gestureEnabled: true,
 					presentation: 'card',
@@ -510,10 +513,10 @@ function HomeStackNavigator({ onLogout }: { onLogout?: () => void }) {
 			<HomeStack.Screen name="HomeMain">
 				{() => <HomeScreen onLogout={onLogout} />}
 			</HomeStack.Screen>
-			<HomeStack.Screen 
-				name="ReviewsDisplay" 
+			<HomeStack.Screen
+				name="ReviewsDisplay"
 				component={ReviewsDisplayScreen}
-				options={{ 
+				options={{
 					headerShown: false,
 					gestureEnabled: true,
 					presentation: 'card',
@@ -563,30 +566,33 @@ function StudentTabNavigator({ onLogout }: StudentTabNavigatorProps) {
 							case 'Notes':
 								iconName = focused ? 'document-text' : 'document-text-outline';
 								break;
-						case 'WhatsApp':
-							iconName = 'logo-whatsapp';
-							break;
-						case 'AI':
-							iconName = focused ? 'sparkles' : 'sparkles-outline';
-							break;
-					}
-					return <Ionicons name={iconName} size={22} color={color} />;
+							case 'WhatsApp':
+								iconName = 'logo-whatsapp';
+								break;
+							case 'AI':
+								iconName = focused ? 'sparkles' : 'sparkles-outline';
+								break;
+						}
+						return <Ionicons name={iconName} size={22} color={color} />;
 					}
 				})}
 				tabBar={(props) => <CustomTabBar {...props} />}
 			>
-				<Tab.Screen name="Home" component={() => <HomeStackNavigator onLogout={onLogout} />} />
+				<Tab.Screen name="Home">
+					{() => <HomeStackNavigator onLogout={onLogout} />}
+				</Tab.Screen>
 				<Tab.Screen name="Course" component={CourseStackNavigator} />
-				<Tab.Screen 
-					name="AI" 
+				{/* AI Tab Temporarily Disabled */}
+				{/* <Tab.Screen
+					name="AI"
 					component={AIStackNavigator}
 					options={{ tabBarLabel: 'AI' }}
-				/>
+				/> */}
 				<Tab.Screen name="Notes" component={NotesStackNavigator} />
 				<Tab.Screen name="WhatsApp" component={WhatsAppScreen} />
 			</Tab.Navigator>
 			{/* Global AI Chatbot Button - appears on all student screens */}
-			<AIChatbotButton />
+			{/* <AIChatbotButton /> */}
 		</View>
 	);
 }

@@ -11,6 +11,16 @@ import {
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { useSubject } from '../context/SubjectContext';
+
+const getSubjectColors = (subject: string) => {
+	switch (subject) {
+		case 'Physics': return { bg: '#EF4444', text: '#EF4444', circle: '#FFFFFF' };
+		case 'Chemistry': return { bg: '#00B4D8', text: '#00B4D8', circle: '#FFFFFF' };
+		case 'Mathematics': return { bg: '#8B5CF6', text: '#8B5CF6', circle: '#FFFFFF' };
+		default: return { bg: '#4E87FF', text: '#4E87FF', circle: '#FFFFFF' };
+	}
+};
 
 const ACTIVE_COLOR = '#5B3FFF';
 const INACTIVE_COLOR = '#FFFFFF'; // white for inactive icons/text on blue background
@@ -25,6 +35,9 @@ export default function CustomTabBar({
 	descriptors,
 	navigation
 }: BottomTabBarProps) {
+	const { activeSubject } = useSubject();
+	const colors = getSubjectColors(activeSubject);
+
 	function getRouteLabel(index: number) {
 		const route = state.routes[index]!;
 		if (!route) return '';
@@ -92,7 +105,7 @@ export default function CustomTabBar({
 	};
 	return (
 		<View style={[styles.wrapper, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-			<View style={styles.container} onLayout={onBarLayout}>
+			<View style={[styles.container, { backgroundColor: colors.bg }]} onLayout={onBarLayout}>
 				{segmentWidth > 0 && (
 					<Animated.View
 						style={[
@@ -111,14 +124,14 @@ export default function CustomTabBar({
 							const activeIcon =
 								activeDesc?.options.tabBarIcon?.({
 									focused: true,
-									color: ACTIVE_ICON_COLOR,
+									color: colors.text,
 									size: 20
 								}) ?? null;
 							return (
-								<View style={styles.circle}>
+								<View style={[styles.circle, { borderColor: `rgba(${colors.bg === '#EF4444' ? '239, 68, 68' : colors.bg === '#00B4D8' ? '0, 180, 216' : colors.bg === '#8B5CF6' ? '139, 92, 246' : '78, 135, 255'}, 0.1)` }]}>
 									<View style={styles.circleContent}>
 										<View style={styles.pillIcon}>{activeIcon}</View>
-										<Animated.Text style={[styles.pillLabel, { opacity: labelOpacity }]}>
+										<Animated.Text style={[styles.pillLabel, { color: colors.text, opacity: labelOpacity }]}>
 											{getRouteLabel(state.index)}
 										</Animated.Text>
 									</View>
@@ -128,6 +141,7 @@ export default function CustomTabBar({
 					</Animated.View>
 				)}
 				{state.routes.map((route, index) => {
+					// ... (rest of the map function remains the same until the return)
 					const descriptor = descriptors[route.key];
 					if (!descriptor) {
 						return null;

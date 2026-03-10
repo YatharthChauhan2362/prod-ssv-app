@@ -12,7 +12,7 @@ Welcome to SSV Classes! This comprehensive guide will help you get the most out 
    - Email Address
    - Phone Number
    - State and District
-   - Standard (8, 9, 10, 11, or 12)
+   - Standard (11, or 12)
    - Password
 4. If you have a registration code, enter it to get free access
 5. You're all set!

@@ -27,6 +27,15 @@ const subjectIcons: Record<string, string> = {
 	Mathematics: 'M'
 };
 
+const getSubjectColor = (subject: string) => {
+	switch (subject) {
+		case 'Physics': return { bg: '#FEF2F2', border: '#FCA5A5', text: '#EF4444' };
+		case 'Chemistry': return { bg: '#E8F9FD', border: '#90E0EF', text: '#00B4D8' };
+		case 'Mathematics': return { bg: '#F5F3FF', border: '#C4B5FD', text: '#8B5CF6' };
+		default: return { bg: '#F0F7FF', border: 'rgba(78, 135, 255, 0.2)', text: '#4E87FF' };
+	}
+};
+
 type RootStackParamList = {
 	Course: {
 		screen: string;
@@ -40,7 +49,7 @@ export default function ConceptSelectionScreen() {
 	const insets = useSafeAreaInsets();
 	const params = (route.params as any) || {};
 	const { chapterName, chapterNumber, subject, thumbnailUrl, course } = params;
-	
+
 	const [concepts, setConcepts] = useState<{ concept: string; courses: Course[]; pdfs: any[] }[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [userProfile, setUserProfile] = useState<any>({});
@@ -54,7 +63,7 @@ export default function ConceptSelectionScreen() {
 				if (authUser) {
 					const user = JSON.parse(authUser);
 					setUserProfile(user);
-					
+
 					// Load concepts immediately if we have standard and chapterNumber
 					if (user.standard && chapterNumber) {
 						loadConcepts(user.standard);
@@ -67,7 +76,7 @@ export default function ConceptSelectionScreen() {
 				setLoading(false);
 			}
 		};
-		
+
 		loadData();
 	}, [chapterNumber, subject]);
 
@@ -114,7 +123,7 @@ export default function ConceptSelectionScreen() {
 					try {
 						// Fetch concepts for this chapter
 						const conceptNames = await fetchConceptsForChapter(subject, chapterNumber, standard);
-						
+
 						// Determine API URL
 						let apiUrl = '';
 						if (subject === 'Physics') {
@@ -129,7 +138,7 @@ export default function ConceptSelectionScreen() {
 						const conceptsWithCourses = await Promise.all(
 							conceptNames.map(async (conceptName) => {
 								const videos = await fetchVideosForChapterConcept(subject, chapterNumber, conceptName, standard);
-								
+
 								// Also fetch PDFs for this concept
 								let pdfs: any[] = [];
 								if (apiUrl) {
@@ -152,7 +161,7 @@ export default function ConceptSelectionScreen() {
 										console.error(`Error fetching PDFs for ${conceptName}:`, error);
 									}
 								}
-								
+
 								return {
 									concept: conceptName,
 									courses: videos,
@@ -163,10 +172,10 @@ export default function ConceptSelectionScreen() {
 
 						// Filter out concepts with no videos AND no PDFs
 						const filteredConcepts = conceptsWithCourses.filter(c => c.courses.length > 0 || c.pdfs.length > 0);
-						
+
 						// Cache the fresh data
 						await AsyncStorage.setItem(cacheKey, JSON.stringify(filteredConcepts));
-						
+
 						setConcepts(filteredConcepts);
 					} catch (error) {
 						console.error('Error loading concepts:', error);
@@ -196,11 +205,12 @@ export default function ConceptSelectionScreen() {
 
 	const WHITE = '#FFFFFF';
 	const subjectIcon = subjectIcons[subject] || '📚';
+	const colors = getSubjectColor(subject);
 
 	return (
 		<View style={styles.container}>
 			{/* Header */}
-			<View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+			<View style={[styles.header, { paddingTop: insets.top + 12, backgroundColor: colors.text }]}>
 				<TouchableOpacity
 					style={styles.backButton}
 					onPress={() => {
@@ -230,7 +240,7 @@ export default function ConceptSelectionScreen() {
 			>
 				{loading ? (
 					<View style={styles.loadingContainer}>
-						<ModernLoading size="large" color="#4E87FF" />
+						<ModernLoading size="large" color={colors.text} />
 						<Text style={styles.loadingText}>Loading concepts...</Text>
 					</View>
 				) : concepts.length === 0 ? (
@@ -243,12 +253,20 @@ export default function ConceptSelectionScreen() {
 						{concepts.map((conceptGroup) => (
 							<TouchableOpacity
 								key={conceptGroup.concept}
-								style={[styles.conceptCard, { borderLeftColor: '#4E87FF' }]}
+								style={[
+									styles.conceptCard,
+									{
+										borderLeftColor: colors.text,
+										borderColor: colors.border,
+										backgroundColor: colors.bg,
+										shadowColor: colors.text
+									}
+								]}
 								onPress={() => handleConceptPress(conceptGroup.concept)}
 								activeOpacity={0.8}
 							>
 								<View style={styles.conceptCardContent}>
-									<View style={styles.conceptIcon}>
+									<View style={[styles.conceptIcon, { backgroundColor: colors.text }]}>
 										<Text style={styles.conceptIconText}>{subjectIcon}</Text>
 									</View>
 									<View style={styles.conceptInfo}>

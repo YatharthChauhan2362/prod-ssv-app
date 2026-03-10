@@ -160,7 +160,7 @@ export default function AdminPDFScreen({ onLogout }: Props) {
 					{
 						text: "Don't leave",
 						style: 'cancel',
-						onPress: () => {},
+						onPress: () => { },
 					},
 					{
 						text: 'Discard',
@@ -332,10 +332,10 @@ export default function AdminPDFScreen({ onLogout }: Props) {
 
 						const subjectResults = await Promise.all(subjectPromises);
 						const allPDFs = subjectResults.flat();
-						
+
 						// Cache the fresh data
 						await AsyncStorage.setItem(cacheKey, JSON.stringify(allPDFs));
-						
+
 						// Update UI with fresh data
 						setPdfs(allPDFs);
 					} catch (error) {
@@ -472,7 +472,7 @@ export default function AdminPDFScreen({ onLogout }: Props) {
 		setLoading(true);
 		try {
 			let pdfBase64: string = '';
-			
+
 			// Only read file if new file is selected
 			if (pdfUri) {
 				// Check if file exists
@@ -551,7 +551,7 @@ export default function AdminPDFScreen({ onLogout }: Props) {
 			if (data.success) {
 				// Note: Notifications are created automatically on user devices
 				// when they check for new content. No need to create here.
-				
+
 				Alert.alert(
 					'Success',
 					editingPDF ? 'PDF updated successfully!' : 'PDF uploaded successfully!',
@@ -699,536 +699,488 @@ export default function AdminPDFScreen({ onLogout }: Props) {
 							{editingPDF ? 'Edit PDF' : 'Upload New PDF'}
 						</Text>
 
-					{/* Subject Dropdown */}
-					<View style={[styles.inputGroup, showSubjectDropdown && styles.inputGroupDropdownOpen]}>
-						<Text style={styles.label}>Subject *</Text>
-						<Text style={styles.stepHint}>Select the subject for this PDF</Text>
-						<TouchableOpacity
-							style={styles.dropdown}
-							onPress={() => {
-								setShowSubjectDropdown(!showSubjectDropdown);
-								setShowStandardDropdown(false);
-								setShowCourseDropdown(false);
-								setShowChapterDropdown(false);
-								setShowConceptDropdown(false);
-								setShowPriceTypeDropdown(false);
-							}}
-						>
-							<Text style={[styles.dropdownText, !subject && styles.placeholder]}>
-								{subject || 'Select Subject'}
-							</Text>
-							<Ionicons
-								name={showSubjectDropdown ? 'chevron-up' : 'chevron-down'}
-								size={20}
-								color="#6B7280"
-							/>
-						</TouchableOpacity>
-						{showSubjectDropdown && (
-							<View 
-								style={styles.dropdownList}
-								onStartShouldSetResponder={() => true}
-								onMoveShouldSetResponder={() => true}
-							>
-								<ScrollView 
-									style={styles.dropdownScrollView}
-									contentContainerStyle={styles.dropdownScrollContent}
-									nestedScrollEnabled={Platform.OS === 'android'}
-									showsVerticalScrollIndicator={true}
-									keyboardShouldPersistTaps="handled"
-									bounces={Platform.OS === 'ios'}
-									onStartShouldSetResponder={() => true}
-									onMoveShouldSetResponder={() => true}
-									onStartShouldSetResponderCapture={() => true}
-									onMoveShouldSetResponderCapture={() => true}
-								>
-									{SUBJECTS.map((sub) => (
-										<TouchableOpacity
-											key={sub}
-											style={styles.dropdownItem}
-											onPress={() => {
-												setSubject(sub);
-												setShowSubjectDropdown(false);
-											}}
-											activeOpacity={0.7}
-										>
-											<Text style={styles.dropdownItemText}>{sub}</Text>
-										</TouchableOpacity>
-									))}
-								</ScrollView>
-							</View>
-						)}
-					</View>
-
-					{/* Standard Dropdown */}
-					<View style={[styles.inputGroup, showStandardDropdown && styles.inputGroupDropdownOpen]}>
-						<Text style={styles.label}>Standard *</Text>
-						<Text style={styles.stepHint}>Select the standard (class) for this PDF</Text>
-						<TouchableOpacity
-							style={styles.dropdown}
-							onPress={() => {
-								setShowStandardDropdown(!showStandardDropdown);
-								setShowSubjectDropdown(false);
-								setShowCourseDropdown(false);
-								setShowChapterDropdown(false);
-								setShowConceptDropdown(false);
-							}}
-						>
-							<Text style={[styles.dropdownText, !standard && styles.placeholder]}>
-								{standard || 'Select Standard'}
-							</Text>
-							<Ionicons
-								name={showStandardDropdown ? 'chevron-up' : 'chevron-down'}
-								size={20}
-								color="#6B7280"
-							/>
-						</TouchableOpacity>
-						{showStandardDropdown && (
-							<View 
-								style={styles.dropdownList}
-								onStartShouldSetResponder={() => true}
-								onMoveShouldSetResponder={() => true}
-							>
-								<ScrollView 
-									style={styles.dropdownScrollView}
-									contentContainerStyle={styles.dropdownScrollContent}
-									nestedScrollEnabled={Platform.OS === 'android'}
-									showsVerticalScrollIndicator={true}
-									keyboardShouldPersistTaps="handled"
-									bounces={Platform.OS === 'ios'}
-									onStartShouldSetResponder={() => true}
-									onMoveShouldSetResponder={() => true}
-									onStartShouldSetResponderCapture={() => true}
-									onMoveShouldSetResponderCapture={() => true}
-								>
-									{STANDARDS.map((std) => (
-										<TouchableOpacity
-											key={std}
-											style={styles.dropdownItem}
-											onPress={() => {
-												setStandard(std);
-												setShowStandardDropdown(false);
-											}}
-											activeOpacity={0.7}
-										>
-											<Text style={styles.dropdownItemText}>{std}</Text>
-										</TouchableOpacity>
-									))}
-								</ScrollView>
-							</View>
-						)}
-					</View>
-
-					{/* Course Dropdown */}
-					{subject && standard && (
-						<View style={[styles.inputGroup, showCourseDropdown && styles.inputGroupDropdownOpen]}>
-							<Text style={styles.label}>Step 1: Select Course *</Text>
-							<Text style={styles.stepHint}>Choose the course where this PDF will be uploaded</Text>
+						{/* Subject Dropdown */}
+						<View style={[styles.inputGroup, showSubjectDropdown && styles.inputGroupDropdownOpen]}>
+							<Text style={styles.label}>Subject *</Text>
+							<Text style={styles.stepHint}>Select the subject for this PDF</Text>
 							<TouchableOpacity
 								style={styles.dropdown}
 								onPress={() => {
-									setShowCourseDropdown(!showCourseDropdown);
-									setShowSubjectDropdown(false);
-									setShowStandardDropdown(false);
-									setShowChapterDropdown(false);
-									setShowConceptDropdown(false);
-								}}
-							>
-								<Text style={[styles.dropdownText, !selectedCourse && styles.placeholder]}>
-									{selectedCourse ? selectedCourse.courseName : 'Select Course'}
-								</Text>
-								<Ionicons
-									name={showCourseDropdown ? 'chevron-up' : 'chevron-down'}
-									size={20}
-									color="#6B7280"
-								/>
-							</TouchableOpacity>
-							{showCourseDropdown && (
-								<View 
-									style={styles.dropdownList}
-									onStartShouldSetResponder={() => true}
-									onMoveShouldSetResponder={() => true}
-								>
-									<ScrollView 
-										style={styles.dropdownScrollView}
-										contentContainerStyle={styles.dropdownScrollContent}
-										nestedScrollEnabled={Platform.OS === 'android'}
-										showsVerticalScrollIndicator={true}
-										keyboardShouldPersistTaps="handled"
-										bounces={Platform.OS === 'ios'}
-									>
-										{loadingCourses ? (
-											<View style={styles.dropdownItem}>
-												<ActivityIndicator size="small" color="#4E87FF" />
-											</View>
-										) : courses.length === 0 ? (
-											<View style={styles.dropdownItem}>
-												<Text style={styles.emptyText}>No courses found</Text>
-											</View>
-										) : (
-											courses.map((course) => (
-												<TouchableOpacity
-													key={course.id}
-													style={styles.dropdownItem}
-													onPress={() => {
-														setSelectedCourse(course);
-														setShowCourseDropdown(false);
-													}}
-													activeOpacity={0.7}
-												>
-													<View style={styles.dropdownItemContent}>
-														<Text style={styles.dropdownItemText}>{course.courseName}</Text>
-														<Text style={styles.dropdownItemSubtext}>
-															₹{course.price.toFixed(2)}
-														</Text>
-													</View>
-												</TouchableOpacity>
-											))
-										)}
-									</ScrollView>
-								</View>
-							)}
-						</View>
-					)}
-
-					{/* Chapter Dropdown */}
-					{subject && standard && selectedCourse && (
-						<View style={[styles.inputGroup, showChapterDropdown && styles.inputGroupDropdownOpen]}>
-							<Text style={styles.label}>Step 2: Select Chapter *</Text>
-							<Text style={styles.stepHint}>Choose the chapter within {selectedCourse.courseName}</Text>
-							<TouchableOpacity
-								style={styles.dropdown}
-								onPress={() => {
-									setShowChapterDropdown(!showChapterDropdown);
-									setShowSubjectDropdown(false);
-									setShowStandardDropdown(false);
-									setShowCourseDropdown(false);
-									setShowConceptDropdown(false);
-								}}
-							>
-								<Text style={[styles.dropdownText, !selectedChapter && styles.placeholder]}>
-									{selectedChapter ? selectedChapter.name : 'Select Chapter'}
-								</Text>
-								<Ionicons
-									name={showChapterDropdown ? 'chevron-up' : 'chevron-down'}
-									size={20}
-									color="#6B7280"
-								/>
-							</TouchableOpacity>
-							{showChapterDropdown && (
-								<View 
-									style={styles.dropdownList}
-									onStartShouldSetResponder={() => true}
-									onMoveShouldSetResponder={() => true}
-								>
-									<ScrollView 
-										style={styles.dropdownScrollView}
-										contentContainerStyle={styles.dropdownScrollContent}
-										nestedScrollEnabled={Platform.OS === 'android'}
-										showsVerticalScrollIndicator={true}
-										keyboardShouldPersistTaps="handled"
-										bounces={Platform.OS === 'ios'}
-									>
-										{loadingChapters ? (
-											<View style={styles.dropdownItem}>
-												<ActivityIndicator size="small" color="#4E87FF" />
-											</View>
-										) : chapters.length === 0 ? (
-											<View style={styles.dropdownItem}>
-												<Text style={styles.emptyText}>No chapters found. Create chapters first.</Text>
-											</View>
-										) : (
-											chapters.map((chapter) => (
-												<TouchableOpacity
-													key={chapter.id}
-													style={styles.dropdownItem}
-													onPress={() => {
-														setSelectedChapter(chapter);
-														setShowChapterDropdown(false);
-													}}
-													activeOpacity={0.7}
-												>
-													<Text style={styles.dropdownItemText}>
-														Chapter {chapter.number}: {chapter.name}
-													</Text>
-												</TouchableOpacity>
-											))
-										)}
-									</ScrollView>
-								</View>
-							)}
-						</View>
-					)}
-
-					{/* Concept Dropdown */}
-					{subject && standard && selectedCourse && selectedChapter && (
-						<View style={[styles.inputGroup, showConceptDropdown && styles.inputGroupDropdownOpen]}>
-							<Text style={styles.label}>Step 3: Select Concept *</Text>
-							<Text style={styles.stepHint}>Choose the concept type where PDF will be uploaded</Text>
-							<TouchableOpacity
-								style={styles.dropdown}
-								onPress={() => {
-									setShowConceptDropdown(!showConceptDropdown);
-									setShowSubjectDropdown(false);
+									setShowSubjectDropdown(!showSubjectDropdown);
 									setShowStandardDropdown(false);
 									setShowCourseDropdown(false);
 									setShowChapterDropdown(false);
+									setShowConceptDropdown(false);
+									setShowPriceTypeDropdown(false);
 								}}
 							>
-								<Text style={[styles.dropdownText, !concept && styles.placeholder]}>
-									{concept || 'Select Concept'}
+								<Text style={[styles.dropdownText, !subject && styles.placeholder]}>
+									{subject || 'Select Subject'}
 								</Text>
 								<Ionicons
-									name={showConceptDropdown ? 'chevron-up' : 'chevron-down'}
+									name={showSubjectDropdown ? 'chevron-up' : 'chevron-down'}
 									size={20}
 									color="#6B7280"
 								/>
 							</TouchableOpacity>
-							{showConceptDropdown && (
-								<View 
-									style={styles.dropdownList}
-									onStartShouldSetResponder={() => true}
-									onMoveShouldSetResponder={() => true}
-								>
-									<ScrollView 
+							{showSubjectDropdown && (
+								<View style={styles.dropdownList}>
+									<ScrollView
 										style={styles.dropdownScrollView}
 										contentContainerStyle={styles.dropdownScrollContent}
-										nestedScrollEnabled={Platform.OS === 'android'}
+										nestedScrollEnabled={true}
 										showsVerticalScrollIndicator={true}
-										keyboardShouldPersistTaps="handled"
-										bounces={Platform.OS === 'ios'}
+										keyboardShouldPersistTaps="always"
+										bounces={false}
+										scrollEnabled={true}
 									>
-										{CONCEPTS.map((conc) => (
+										{SUBJECTS.map((sub) => (
 											<TouchableOpacity
-												key={conc}
+												key={sub}
 												style={styles.dropdownItem}
 												onPress={() => {
-													setConcept(conc);
-													setShowConceptDropdown(false);
+													setSubject(sub);
+													setShowSubjectDropdown(false);
 												}}
 												activeOpacity={0.7}
+												delayPressIn={0}
 											>
-												<Text style={styles.dropdownItemText}>{conc}</Text>
+												<Text style={styles.dropdownItemText}>{sub}</Text>
 											</TouchableOpacity>
 										))}
 									</ScrollView>
 								</View>
 							)}
 						</View>
-					)}
 
-					{/* Upload Location Summary */}
-					{subject && standard && selectedCourse && selectedChapter && concept && (
-						<View style={styles.uploadLocationCard}>
-							<View style={styles.uploadLocationHeader}>
-								<Ionicons name="location-outline" size={20} color={PRIMARY_BLUE} />
-								<Text style={styles.uploadLocationTitle}>PDF Upload Location</Text>
-							</View>
-							<View style={styles.uploadLocationPath}>
-								<View style={styles.pathItem}>
-									<Text style={styles.pathLabel}>Subject:</Text>
-									<Text style={styles.pathValue}>{subject}</Text>
-								</View>
-								<View style={styles.pathItem}>
-									<Text style={styles.pathLabel}>Standard:</Text>
-									<Text style={styles.pathValue}>{standard}</Text>
-								</View>
-								<View style={styles.pathItem}>
-									<Text style={styles.pathLabel}>Course:</Text>
-									<Text style={styles.pathValue}>{selectedCourse.courseName}</Text>
-								</View>
-								<View style={styles.pathItem}>
-									<Text style={styles.pathLabel}>Chapter:</Text>
-									<Text style={styles.pathValue}>Chapter {selectedChapter.number}: {selectedChapter.name}</Text>
-								</View>
-								<View style={styles.pathItem}>
-									<Text style={styles.pathLabel}>Concept:</Text>
-									<Text style={styles.pathValue}>{concept}</Text>
-								</View>
-							</View>
-							<Text style={styles.uploadLocationHint}>
-								PDF will be uploaded to: {subject} → {selectedCourse.courseName} → Chapter {selectedChapter.number} → {concept}
-							</Text>
-						</View>
-					)}
-
-					{/* PDF Name */}
-					<View style={[styles.inputGroup, (showChapterDropdown || showConceptDropdown) && styles.inputGroupBehindDropdown]}>
-						<Text style={styles.label}>PDF Name *</Text>
-						<TextInput
-							style={styles.input}
-							placeholder="Enter PDF name"
-							value={pdfName}
-							onChangeText={setPdfName}
-						/>
-					</View>
-
-					{/* PDF Price (Free/Paid) */}
-					<View style={[styles.inputGroup, showPriceTypeDropdown && styles.inputGroupDropdownOpen]}>
-						<Text style={styles.label}>PDF Access *</Text>
-						<TouchableOpacity
-							style={styles.dropdown}
-							onPress={() => {
-								setShowPriceTypeDropdown(!showPriceTypeDropdown);
-								setShowSubjectDropdown(false);
-								setShowStandardDropdown(false);
-								setShowCourseDropdown(false);
-								setShowChapterDropdown(false);
-								setShowConceptDropdown(false);
-							}}
-						>
-							<Text style={[styles.dropdownText, !priceType && styles.placeholder]}>
-								{priceType === 'free' ? 'Free' : `Paid (₹${pdfPrice.toFixed(2)})`}
-							</Text>
-							<Ionicons
-								name={showPriceTypeDropdown ? 'chevron-up' : 'chevron-down'}
-								size={20}
-								color="#6B7280"
-							/>
-						</TouchableOpacity>
-						{showPriceTypeDropdown && (
-							<View 
-								style={styles.dropdownList}
-								onStartShouldSetResponder={() => true}
-								onMoveShouldSetResponder={() => true}
+						{/* Standard Dropdown */}
+						<View style={styles.inputGroup}>
+							<Text style={styles.label}>Standard *</Text>
+							<Text style={styles.stepHint}>Select the standard (class) for this PDF</Text>
+							<TouchableOpacity
+								style={styles.dropdown}
+								onPress={() => {
+									setShowSubjectDropdown(false);
+									setShowCourseDropdown(false);
+									setShowChapterDropdown(false);
+									setShowConceptDropdown(false);
+									Alert.alert(
+										'Select Standard',
+										'',
+										[
+											...STANDARDS.map((std) => ({
+												text: std,
+												onPress: () => {
+													setStandard(std);
+													setShowStandardDropdown(false);
+												}
+											})),
+											{ text: 'Cancel', style: 'cancel' },
+										],
+										{ cancelable: true }
+									);
+								}}
 							>
-								<ScrollView 
-									style={styles.dropdownScrollView}
-									contentContainerStyle={styles.dropdownScrollContent}
-									nestedScrollEnabled={Platform.OS === 'android'}
-									showsVerticalScrollIndicator={true}
-									keyboardShouldPersistTaps="handled"
-									bounces={Platform.OS === 'ios'}
+								<Text style={[styles.dropdownText, !standard && styles.placeholder]}>
+									{standard || 'Select Standard'}
+								</Text>
+								<Ionicons
+									name="chevron-down"
+									size={20}
+									color="#6B7280"
+								/>
+							</TouchableOpacity>
+						</View>
+
+						{/* Course Dropdown */}
+						{subject && standard && (
+							<View style={[styles.inputGroup, showCourseDropdown && styles.inputGroupDropdownOpen]}>
+								<Text style={styles.label}>Step 1: Select Course *</Text>
+								<Text style={styles.stepHint}>Choose the course where this PDF will be uploaded</Text>
+								<TouchableOpacity
+									style={styles.dropdown}
+									onPress={() => {
+										setShowCourseDropdown(!showCourseDropdown);
+										setShowSubjectDropdown(false);
+										setShowStandardDropdown(false);
+										setShowChapterDropdown(false);
+										setShowConceptDropdown(false);
+									}}
 								>
-									<TouchableOpacity
-										style={styles.dropdownItem}
-										onPress={() => {
-											setPriceType('free');
-											setPdfPrice(0);
-											setShowPriceTypeDropdown(false);
-										}}
-										activeOpacity={0.7}
-									>
-										<Text style={styles.dropdownItemText}>Free</Text>
-									</TouchableOpacity>
-									<TouchableOpacity
-										style={styles.dropdownItem}
-										onPress={() => {
-											setPriceType('paid');
-											if (pdfPrice === 0) {
-												setPdfPrice(99); // Default paid price
-											}
-											setShowPriceTypeDropdown(false);
-										}}
-										activeOpacity={0.7}
-									>
-										<Text style={styles.dropdownItemText}>Paid</Text>
-									</TouchableOpacity>
-								</ScrollView>
+									<Text style={[styles.dropdownText, !selectedCourse && styles.placeholder]}>
+										{selectedCourse ? selectedCourse.courseName : 'Select Course'}
+									</Text>
+									<Ionicons
+										name={showCourseDropdown ? 'chevron-up' : 'chevron-down'}
+										size={20}
+										color="#6B7280"
+									/>
+								</TouchableOpacity>
+								{showCourseDropdown && (
+									<View style={styles.dropdownList}>
+										<ScrollView
+											style={styles.dropdownScrollView}
+											contentContainerStyle={styles.dropdownScrollContent}
+											nestedScrollEnabled={true}
+											showsVerticalScrollIndicator={true}
+											keyboardShouldPersistTaps="always"
+											bounces={false}
+											scrollEnabled={true}
+										>
+											{loadingCourses ? (
+												<View style={styles.dropdownItem}>
+													<ActivityIndicator size="small" color="#4E87FF" />
+												</View>
+											) : courses.length === 0 ? (
+												<View style={styles.dropdownItem}>
+													<Text style={styles.emptyText}>No courses found</Text>
+												</View>
+											) : (
+												courses.map((course) => (
+													<TouchableOpacity
+														key={course.id}
+														style={styles.dropdownItem}
+														onPress={() => {
+															setSelectedCourse(course);
+															setShowCourseDropdown(false);
+														}}
+														activeOpacity={0.7}
+														delayPressIn={0}
+													>
+														<View style={styles.dropdownItemContent}>
+															<Text style={styles.dropdownItemText}>{course.courseName}</Text>
+															<Text style={styles.dropdownItemSubtext}>
+																₹{course.price.toFixed(2)}
+															</Text>
+														</View>
+													</TouchableOpacity>
+												))
+											)}
+										</ScrollView>
+									</View>
+								)}
 							</View>
 						)}
-					</View>
 
-					{/* Price Input (if Paid) */}
-					{priceType === 'paid' && (
-						<View style={styles.inputGroup}>
-							<Text style={styles.label}>Price (₹) *</Text>
+						{/* Chapter Dropdown */}
+						{subject && standard && selectedCourse && (
+							<View style={[styles.inputGroup, showChapterDropdown && styles.inputGroupDropdownOpen]}>
+								<Text style={styles.label}>Step 2: Select Chapter *</Text>
+								<Text style={styles.stepHint}>Choose the chapter within {selectedCourse.courseName}</Text>
+								<TouchableOpacity
+									style={styles.dropdown}
+									onPress={() => {
+										setShowChapterDropdown(!showChapterDropdown);
+										setShowSubjectDropdown(false);
+										setShowStandardDropdown(false);
+										setShowCourseDropdown(false);
+										setShowConceptDropdown(false);
+									}}
+								>
+									<Text style={[styles.dropdownText, !selectedChapter && styles.placeholder]}>
+										{selectedChapter ? selectedChapter.name : 'Select Chapter'}
+									</Text>
+									<Ionicons
+										name={showChapterDropdown ? 'chevron-up' : 'chevron-down'}
+										size={20}
+										color="#6B7280"
+									/>
+								</TouchableOpacity>
+								{showChapterDropdown && (
+									<View style={styles.dropdownList}>
+										<ScrollView
+											style={styles.dropdownScrollView}
+											contentContainerStyle={styles.dropdownScrollContent}
+											nestedScrollEnabled={true}
+											showsVerticalScrollIndicator={true}
+											keyboardShouldPersistTaps="always"
+											bounces={false}
+											scrollEnabled={true}
+										>
+											{loadingChapters ? (
+												<View style={styles.dropdownItem}>
+													<ActivityIndicator size="small" color="#4E87FF" />
+												</View>
+											) : chapters.length === 0 ? (
+												<View style={styles.dropdownItem}>
+													<Text style={styles.emptyText}>No chapters found. Create chapters first.</Text>
+												</View>
+											) : (
+												chapters.map((chapter) => (
+													<TouchableOpacity
+														key={chapter.id}
+														style={styles.dropdownItem}
+														onPress={() => {
+															setSelectedChapter(chapter);
+															setShowChapterDropdown(false);
+														}}
+														activeOpacity={0.7}
+														delayPressIn={0}
+													>
+														<Text style={styles.dropdownItemText}>
+															Chapter {chapter.number}: {chapter.name}
+														</Text>
+													</TouchableOpacity>
+												))
+											)}
+										</ScrollView>
+									</View>
+								)}
+							</View>
+						)}
+
+						{/* Concept Dropdown */}
+						{subject && standard && selectedCourse && selectedChapter && (
+							<View style={[styles.inputGroup, showConceptDropdown && styles.inputGroupDropdownOpen]}>
+								<Text style={styles.label}>Step 3: Select Concept *</Text>
+								<Text style={styles.stepHint}>Choose the concept type where PDF will be uploaded</Text>
+								<TouchableOpacity
+									style={styles.dropdown}
+									onPress={() => {
+										setShowConceptDropdown(!showConceptDropdown);
+										setShowSubjectDropdown(false);
+										setShowStandardDropdown(false);
+										setShowCourseDropdown(false);
+										setShowChapterDropdown(false);
+									}}
+								>
+									<Text style={[styles.dropdownText, !concept && styles.placeholder]}>
+										{concept || 'Select Concept'}
+									</Text>
+									<Ionicons
+										name={showConceptDropdown ? 'chevron-up' : 'chevron-down'}
+										size={20}
+										color="#6B7280"
+									/>
+								</TouchableOpacity>
+								{showConceptDropdown && (
+									<View style={styles.dropdownList}>
+										<ScrollView
+											style={styles.dropdownScrollView}
+											contentContainerStyle={styles.dropdownScrollContent}
+											nestedScrollEnabled={true}
+											showsVerticalScrollIndicator={true}
+											keyboardShouldPersistTaps="always"
+											bounces={false}
+											scrollEnabled={true}
+										>
+											{CONCEPTS.map((conc) => (
+												<TouchableOpacity
+													key={conc}
+													style={styles.dropdownItem}
+													onPress={() => {
+														setConcept(conc);
+														setShowConceptDropdown(false);
+													}}
+													activeOpacity={0.7}
+													delayPressIn={0}
+												>
+													<Text style={styles.dropdownItemText}>{conc}</Text>
+												</TouchableOpacity>
+											))}
+										</ScrollView>
+									</View>
+								)}
+							</View>
+						)}
+
+						{/* Upload Location Summary */}
+						{subject && standard && selectedCourse && selectedChapter && concept && (
+							<View style={styles.uploadLocationCard}>
+								<View style={styles.uploadLocationHeader}>
+									<Ionicons name="location-outline" size={20} color={PRIMARY_BLUE} />
+									<Text style={styles.uploadLocationTitle}>PDF Upload Location</Text>
+								</View>
+								<View style={styles.uploadLocationPath}>
+									<View style={styles.pathItem}>
+										<Text style={styles.pathLabel}>Subject:</Text>
+										<Text style={styles.pathValue}>{subject}</Text>
+									</View>
+									<View style={styles.pathItem}>
+										<Text style={styles.pathLabel}>Standard:</Text>
+										<Text style={styles.pathValue}>{standard}</Text>
+									</View>
+									<View style={styles.pathItem}>
+										<Text style={styles.pathLabel}>Course:</Text>
+										<Text style={styles.pathValue}>{selectedCourse.courseName}</Text>
+									</View>
+									<View style={styles.pathItem}>
+										<Text style={styles.pathLabel}>Chapter:</Text>
+										<Text style={styles.pathValue}>Chapter {selectedChapter.number}: {selectedChapter.name}</Text>
+									</View>
+									<View style={styles.pathItem}>
+										<Text style={styles.pathLabel}>Concept:</Text>
+										<Text style={styles.pathValue}>{concept}</Text>
+									</View>
+								</View>
+								<Text style={styles.uploadLocationHint}>
+									PDF will be uploaded to: {subject} → {selectedCourse.courseName} → Chapter {selectedChapter.number} → {concept}
+								</Text>
+							</View>
+						)}
+
+						{/* PDF Name */}
+						<View style={[styles.inputGroup, (showChapterDropdown || showConceptDropdown) && styles.inputGroupBehindDropdown]}>
+							<Text style={styles.label}>PDF Name *</Text>
 							<TextInput
 								style={styles.input}
-								placeholder="Enter price"
-								value={pdfPrice > 0 ? pdfPrice.toString() : ''}
-								onChangeText={(text) => {
-									const num = parseFloat(text) || 0;
-									setPdfPrice(num);
-								}}
-								keyboardType="numeric"
+								placeholder="Enter PDF name"
+								value={pdfName}
+								onChangeText={setPdfName}
 							/>
 						</View>
-					)}
 
-					{/* PDF Upload */}
-					<View style={styles.inputGroup}>
-						<Text style={styles.label}>PDF File {!editingPDF ? '*' : ''}</Text>
-						{editingPDF && existingPdfUrl && !pdfUri && (
-							<View style={styles.existingFileContainer}>
-								<Text style={styles.existingFileName}>{editingPDF.pdfName}</Text>
-								<TouchableOpacity 
-									style={styles.previewButton}
-									onPress={() => {
-										(navigation as any).navigate('PDFViewer', {
-											pdfUrl: existingPdfUrl,
-											pdfName: editingPDF.pdfName,
-											fileName: editingPDF.fileName,
-										});
-									}}
-								>
-									<Ionicons name="eye-outline" size={20} color="#4E87FF" />
-									<Text style={styles.previewButtonText}>Preview PDF</Text>
-								</TouchableOpacity>
-								<TouchableOpacity 
-									style={styles.removeButton}
-									onPress={() => {
-										setExistingPdfUrl(null);
-										setPdfUri(null);
-										setPdfFileName('');
-									}}
-								>
-									<Ionicons name="close-circle" size={20} color="#EF4444" />
-									<Text style={styles.removeButtonText}>Remove & Upload New</Text>
-								</TouchableOpacity>
-							</View>
-						)}
-						{(!editingPDF || !existingPdfUrl || pdfUri) && (
-							<TouchableOpacity style={styles.uploadButton} onPress={pickPDF}>
-								<Ionicons name="document-text-outline" size={24} color="#4E87FF" />
-								<Text style={styles.uploadButtonText}>
-									{pdfFileName || (editingPDF ? 'Upload New PDF' : 'Upload PDF')}
-								</Text>
-							</TouchableOpacity>
-						)}
-						{pdfFileName && (
-							<View style={styles.fileInfo}>
-								<Ionicons name="document-text-outline" size={16} color="#10B981" />
-								<Text style={styles.fileInfoText}>{pdfFileName}</Text>
-							</View>
-						)}
-						{editingPDF && (
-							<Text style={styles.hintText}>
-								{existingPdfUrl && !pdfUri 
-									? 'Current PDF will be kept. Upload a new file to replace it.'
-									: 'Upload a new PDF to replace the existing one.'}
-							</Text>
-						)}
-					</View>
-
-					{/* Submit Button */}
-					<View style={styles.formActions}>
-						{editingPDF && (
+						{/* PDF Price (Free/Paid) */}
+						<View style={styles.inputGroup}>
+							<Text style={styles.label}>PDF Access *</Text>
 							<TouchableOpacity
-								style={styles.cancelButton}
-								onPress={cancelEdit}
+								style={styles.dropdown}
+								onPress={() => {
+									setShowSubjectDropdown(false);
+									setShowStandardDropdown(false);
+									setShowCourseDropdown(false);
+									setShowChapterDropdown(false);
+									setShowConceptDropdown(false);
+									Alert.alert(
+										'Select PDF Access',
+										'',
+										[
+											{
+												text: 'Free',
+												onPress: () => {
+													setPriceType('free');
+													setPdfPrice(0);
+													setShowPriceTypeDropdown(false);
+												}
+											},
+											{
+												text: 'Paid',
+												onPress: () => {
+													setPriceType('paid');
+													if (pdfPrice === 0) {
+														setPdfPrice(99); // Default paid price
+													}
+													setShowPriceTypeDropdown(false);
+												}
+											},
+											{ text: 'Cancel', style: 'cancel' }
+										],
+										{ cancelable: true }
+									);
+								}}
+							>
+								<Text style={[styles.dropdownText, !priceType && styles.placeholder]}>
+									{priceType === 'free' ? 'Free' : `Paid (₹${pdfPrice.toFixed(2)})`}
+								</Text>
+								<Ionicons
+									name="chevron-down"
+									size={20}
+									color="#6B7280"
+								/>
+							</TouchableOpacity>
+						</View>
+
+						{/* Price Input (if Paid) */}
+						{priceType === 'paid' && (
+							<View style={styles.inputGroup}>
+								<Text style={styles.label}>Price (₹) *</Text>
+								<TextInput
+									style={styles.input}
+									placeholder="Enter price"
+									value={pdfPrice > 0 ? pdfPrice.toString() : ''}
+									onChangeText={(text) => {
+										const num = parseFloat(text) || 0;
+										setPdfPrice(num);
+									}}
+									keyboardType="numeric"
+								/>
+							</View>
+						)}
+
+						{/* PDF Upload */}
+						<View style={styles.inputGroup}>
+							<Text style={styles.label}>PDF File {!editingPDF ? '*' : ''}</Text>
+							{editingPDF && existingPdfUrl && !pdfUri && (
+								<View style={styles.existingFileContainer}>
+									<Text style={styles.existingFileName}>{editingPDF.pdfName}</Text>
+									<TouchableOpacity
+										style={styles.previewButton}
+										onPress={() => {
+											(navigation as any).navigate('PDFViewer', {
+												pdfUrl: existingPdfUrl,
+												pdfName: editingPDF.pdfName,
+												fileName: editingPDF.fileName,
+											});
+										}}
+									>
+										<Ionicons name="eye-outline" size={20} color="#4E87FF" />
+										<Text style={styles.previewButtonText}>Preview PDF</Text>
+									</TouchableOpacity>
+									<TouchableOpacity
+										style={styles.removeButton}
+										onPress={() => {
+											setExistingPdfUrl(null);
+											setPdfUri(null);
+											setPdfFileName('');
+										}}
+									>
+										<Ionicons name="close-circle" size={20} color="#EF4444" />
+										<Text style={styles.removeButtonText}>Remove & Upload New</Text>
+									</TouchableOpacity>
+								</View>
+							)}
+							{(!editingPDF || !existingPdfUrl || pdfUri) && (
+								<TouchableOpacity style={styles.uploadButton} onPress={pickPDF}>
+									<Ionicons name="document-text-outline" size={24} color="#4E87FF" />
+									<Text style={styles.uploadButtonText}>
+										{pdfFileName || (editingPDF ? 'Upload New PDF' : 'Upload PDF')}
+									</Text>
+								</TouchableOpacity>
+							)}
+							{pdfFileName && (
+								<View style={styles.fileInfo}>
+									<Ionicons name="document-text-outline" size={16} color="#10B981" />
+									<Text style={styles.fileInfoText}>{pdfFileName}</Text>
+								</View>
+							)}
+							{editingPDF && (
+								<Text style={styles.hintText}>
+									{existingPdfUrl && !pdfUri
+										? 'Current PDF will be kept. Upload a new file to replace it.'
+										: 'Upload a new PDF to replace the existing one.'}
+								</Text>
+							)}
+						</View>
+
+						{/* Submit Button */}
+						<View style={styles.formActions}>
+							{editingPDF && (
+								<TouchableOpacity
+									style={styles.cancelButton}
+									onPress={cancelEdit}
+									disabled={loading}
+								>
+									<Text style={styles.cancelButtonText}>Cancel</Text>
+								</TouchableOpacity>
+							)}
+							<TouchableOpacity
+								style={[styles.submitButton, loading && styles.submitButtonDisabled]}
+								onPress={handleSubmit}
 								disabled={loading}
 							>
-								<Text style={styles.cancelButtonText}>Cancel</Text>
+								{loading ? (
+									<ActivityIndicator color="#FFFFFF" />
+								) : (
+									<>
+										<Ionicons name="cloud-upload-outline" size={20} color="#FFFFFF" />
+										<Text style={styles.submitButtonText}>
+											{editingPDF ? 'Update PDF' : 'Upload PDF'}
+										</Text>
+									</>
+								)}
 							</TouchableOpacity>
-						)}
-						<TouchableOpacity
-							style={[styles.submitButton, loading && styles.submitButtonDisabled]}
-							onPress={handleSubmit}
-							disabled={loading}
-						>
-							{loading ? (
-								<ActivityIndicator color="#FFFFFF" />
-							) : (
-								<>
-									<Ionicons name="cloud-upload-outline" size={20} color="#FFFFFF" />
-									<Text style={styles.submitButtonText}>
-										{editingPDF ? 'Update PDF' : 'Upload PDF'}
-									</Text>
-								</>
-							)}
-						</TouchableOpacity>
+						</View>
 					</View>
-				</View>
 				)}
 			</ScrollView>
 		</KeyboardAvoidingView>

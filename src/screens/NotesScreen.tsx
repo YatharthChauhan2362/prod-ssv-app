@@ -19,6 +19,7 @@ import * as Sharing from 'expo-sharing';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import ModernLoading from '../components/ModernLoading';
 import ModernDownloadIcon from '../components/ModernDownloadIcon';
+import { useSubject } from '../context/SubjectContext';
 
 const { width } = Dimensions.get('window');
 const menuWidth = Math.min(width * 0.8, 320);
@@ -48,12 +49,22 @@ const subjectIcons: Record<string, string> = {
 	Mathematics: 'M'
 };
 
+const getSubjectColor = (subject: string) => {
+	switch (subject) {
+		case 'Physics': return { bg: '#FEF2F2', border: '#FCA5A5', text: '#EF4444' };
+		case 'Chemistry': return { bg: '#E8F9FD', border: '#90E0EF', text: '#00B4D8' };
+		case 'Mathematics': return { bg: '#F5F3FF', border: '#C4B5FD', text: '#8B5CF6' };
+		default: return { bg: '#F0F7FF', border: 'rgba(78, 135, 255, 0.2)', text: '#4E87FF' };
+	}
+};
+
 export default function NotesScreen() {
 	const navigation = useNavigation();
 	const route = useRoute();
 	const insets = useSafeAreaInsets();
 	const showFreeOnly = (route.params as any)?.showFreeOnly || false;
 	const [selectedFilter, setSelectedFilter] = useState('All Notes');
+	const { setActiveSubject } = useSubject();
 	const [pdfs, setPdfs] = useState<PDFNote[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [downloadingIds, setDownloadingIds] = useState<Set<string>>(new Set());
@@ -297,20 +308,20 @@ export default function NotesScreen() {
 							// Transform PDFs to notes format with unique IDs and deduplication
 							// Use a Map to deduplicate by subject + pdfName (case-insensitive)
 							const pdfMap = new Map<string, PDFNote>();
-							
+
 							data.pdfs.forEach((pdf: any, index: number) => {
 								// Create a unique key based on subject and pdfName (normalized)
 								// This ensures we don't show duplicates even if URL changes
 								const normalizedName = (pdf.pdfName || pdf.fileName || '').trim().toLowerCase();
 								const normalizedSubject = (pdf.subject || 'Unknown').trim().toLowerCase();
 								const uniqueKey = `${normalizedSubject}-${normalizedName}`;
-								
+
 								// If key exists, prefer the one with the most recent updatedAt
 								if (pdfMap.has(uniqueKey)) {
 									const existing = pdfMap.get(uniqueKey)!;
 									const existingDate = new Date(existing.updatedAt || existing.createdAt || 0);
 									const currentDate = new Date(pdf.updatedAt || pdf.createdAt || 0);
-									
+
 									// Keep the one with the most recent update
 									if (currentDate > existingDate) {
 										pdfMap.set(uniqueKey, {
@@ -339,13 +350,13 @@ export default function NotesScreen() {
 									});
 								}
 							});
-							
+
 							// Convert map values to array
 							const notes = Array.from(pdfMap.values());
-							
+
 							// Cache the fresh data
 							await AsyncStorage.setItem(cacheKey, JSON.stringify(notes));
-							
+
 							// Update UI with fresh data
 							setPdfs(notes);
 						}
@@ -366,12 +377,12 @@ export default function NotesScreen() {
 		// Check if PDF is paid (price > 0) and user doesn't have free access
 		const pdfPrice = (pdf as any).price || 0;
 		const isPaid = pdfPrice > 0;
-		
+
 		if (isPaid && !userProfile?.hasFreeAccess) {
 			// Show purchase modal for paid PDF
 			Alert.alert(
-				'Purchase PDF',
-				`This PDF costs ₹${pdfPrice.toFixed(2)}. Would you like to purchase it?`,
+				'Purchase to Unlock',
+				`Please purchase the full course to unlock this PDF. Cost: ₹${pdfPrice.toFixed(2)}`,
 				[
 					{ text: 'Cancel', style: 'cancel' },
 					{
@@ -386,7 +397,7 @@ export default function NotesScreen() {
 			);
 			return;
 		}
-		
+
 		// PDF is free or user has free access - allow viewing
 		navigation.navigate('PDFViewer' as never, {
 			pdfUrl: pdf.pdfUrl,
@@ -398,30 +409,30 @@ export default function NotesScreen() {
 
 	const handleDownload = async (pdf: PDFNote, e: any) => {
 		e.stopPropagation(); // Prevent navigation when clicking download
-		
+
 		if (!pdf.pdfUrl) {
 			Alert.alert('Error', 'PDF URL not available');
 			return;
 		}
 
 		setDownloadingIds(prev => new Set(prev).add(pdf.id));
-		
+
 		try {
 			// Download PDF to local storage
 			const sanitizedFileName = (pdf.fileName || 'document.pdf').replace(/[^a-zA-Z0-9.-]/g, '_');
 			const fileUri = FileSystem.documentDirectory + sanitizedFileName;
-			
+
 			const downloadResumable = FileSystem.createDownloadResumable(
 				pdf.pdfUrl,
 				fileUri
 			);
 
 			const result = await downloadResumable.downloadAsync();
-			
+
 			if (result && result.uri) {
 				// Check if sharing is available
 				const isAvailable = await Sharing.isAvailableAsync();
-				
+
 				if (isAvailable) {
 					await Sharing.shareAsync(result.uri, {
 						mimeType: 'application/pdf',
@@ -453,7 +464,7 @@ export default function NotesScreen() {
 
 	const filteredNotes = useMemo(() => {
 		let filtered = pdfs;
-		
+
 		// Filter by free only if showFreeOnly is true
 		if (showFreeOnly) {
 			filtered = filtered.filter(note => {
@@ -462,7 +473,7 @@ export default function NotesScreen() {
 				return price === 0;
 			});
 		}
-		
+
 		// Then filter by subject
 		if (selectedFilter === 'All Notes') {
 			return filtered;
@@ -516,13 +527,26 @@ export default function NotesScreen() {
 				>
 					{FILTER_TABS.map((filter) => {
 						const isActive = selectedFilter === filter;
+						const colors = getSubjectColor(filter);
+						const isAllNotes = filter === 'All Notes';
 						return (
 							<TouchableOpacity
 								key={filter}
-								style={[styles.filterTab, isActive && styles.filterTabActive]}
-								onPress={() => setSelectedFilter(filter)}
+								style={[
+									styles.filterTab,
+									!isAllNotes && { borderColor: colors.border, backgroundColor: colors.bg },
+									isActive && { backgroundColor: isAllNotes ? '#4E87FF' : colors.text, borderColor: isAllNotes ? '#4E87FF' : colors.text }
+								]}
+								onPress={() => {
+									setSelectedFilter(filter);
+									setActiveSubject(filter === 'All Notes' ? 'All' : filter);
+								}}
 							>
-								<Text style={[styles.filterText, isActive && styles.filterTextActive]}>
+								<Text style={[
+									styles.filterText,
+									!isAllNotes && { color: colors.text },
+									isActive && styles.filterTextActive
+								]}>
 									{filter}
 								</Text>
 							</TouchableOpacity>
@@ -550,23 +574,24 @@ export default function NotesScreen() {
 					) : (
 						filteredNotes.map((note) => {
 							const subjectIcon = subjectIcons[note.subject] || '📄';
+							const colors = getSubjectColor(note.subject);
 							return (
 								<TouchableOpacity
 									key={note.id}
-									style={styles.noteCard}
+									style={[styles.noteCard, { borderColor: colors.border, backgroundColor: colors.bg }]}
 									activeOpacity={0.8}
 									onPress={() => handlePDFPress(note)}
 								>
 									{/* Thumbnail Preview */}
-									<View style={styles.thumbnailContainer}>
+									<View style={[styles.thumbnailContainer, { backgroundColor: colors.text }]}>
 										<Text style={styles.subjectIconText}>{subjectIcon}</Text>
 									</View>
 
 									{/* Note Info */}
 									<View style={styles.noteInfo}>
 										<View style={styles.subjectBadge}>
-											<View style={styles.subjectDot} />
-											<Text style={styles.subjectText}>
+											<View style={[styles.subjectDot, { backgroundColor: colors.text }]} />
+											<Text style={[styles.subjectText, { color: colors.text }]}>
 												{note.subject}
 											</Text>
 										</View>
@@ -578,7 +603,7 @@ export default function NotesScreen() {
 									{/* Download Icon */}
 									<ModernDownloadIcon
 										size={24}
-										color={PRIMARY_BLUE}
+										color={colors.text}
 										onPress={(e) => handleDownload(note, e)}
 										downloading={downloadingIds.has(note.id)}
 										style={styles.downloadIcon}
@@ -591,95 +616,99 @@ export default function NotesScreen() {
 			</ScrollView>
 
 			{/* Side Menu Drawer */}
-			{showMenu && (
-				<>
-					<TouchableOpacity
-						style={styles.menuOverlay}
-						activeOpacity={1}
-						onPress={closeMenu}
-					/>
-					<Animated.View
-						style={[
-							styles.sideMenu,
-							{
-								transform: [{ translateX: menuAnimation }],
-								top: 0,
-								paddingTop: insets.top + 20,
-								paddingBottom: insets.bottom + 20,
-							},
-						]}
-					>
-						<ScrollView style={styles.sideMenuScroll} showsVerticalScrollIndicator={false}>
-							{/* SSV Branding Section */}
-							<View style={styles.menuBrandingSection}>
-								<View style={styles.menuBrandingRow}>
-									<Image
-										source={require('../../assets/ssv.jpg')}
-										style={styles.menuBrandingLogo}
-										resizeMode="cover"
-									/>
-									<View style={styles.menuBrandingTextContainer}>
-										<Text style={styles.menuBrandingName}>Shree Siddhivinayak Classes</Text>
-										<Text style={styles.menuBrandingTagline}>Jai Ganesh</Text>
+			{
+				showMenu && (
+					<>
+						<TouchableOpacity
+							style={styles.menuOverlay}
+							activeOpacity={1}
+							onPress={closeMenu}
+						/>
+						<Animated.View
+							style={[
+								styles.sideMenu,
+								{
+									transform: [{ translateX: menuAnimation }],
+									top: 0,
+									paddingTop: insets.top + 20,
+									paddingBottom: insets.bottom + 20,
+								},
+							]}
+						>
+							<ScrollView style={styles.sideMenuScroll} showsVerticalScrollIndicator={false}>
+								{/* SSV Branding Section */}
+								<View style={styles.menuBrandingSection}>
+									<View style={styles.menuBrandingRow}>
+										<Image
+											source={require('../../assets/ssv.jpg')}
+											style={styles.menuBrandingLogo}
+											resizeMode="cover"
+										/>
+										<View style={styles.menuBrandingTextContainer}>
+											<Text style={styles.menuBrandingName}>Shree Siddhivinayak Classes</Text>
+											<Text style={styles.menuBrandingTagline}>Jai Ganesh</Text>
+										</View>
 									</View>
 								</View>
-							</View>
 
-							{/* Menu Items */}
-							<View style={styles.menuItemsSection}>
-								{sideMenuItems.map((item) => {
-									// Hide purchases if user has free access
-									if (item.showOnlyIfPaid && userProfile.hasFreeAccess) {
-										return null;
-									}
-									const isActive = activeMenuItem === item.id;
-									return (
-										<TouchableOpacity
-											key={item.id}
-											style={[
-												styles.sideMenuItem,
-												isActive && styles.sideMenuItemActive,
-											]}
-											onPress={() => {
-												setActiveMenuItem(null);
-												item.onPress();
-											}}
-											activeOpacity={0.7}
-											delayPressIn={0}
-										>
-											<Text style={[
-												styles.sideMenuItemText,
-												isActive && styles.sideMenuItemTextActive,
-											]}>
-												{item.title}
-											</Text>
-											<Ionicons 
-												name="chevron-forward" 
-												size={20} 
-												color={isActive ? PRIMARY_BLUE : TEXT_SECONDARY} 
-											/>
-										</TouchableOpacity>
-									);
-								})}
-							</View>
+								{/* Menu Items */}
+								<View style={styles.menuItemsSection}>
+									{sideMenuItems.map((item) => {
+										// Hide purchases if user has free access
+										if (item.showOnlyIfPaid && userProfile.hasFreeAccess) {
+											return null;
+										}
+										const isActive = activeMenuItem === item.id;
+										return (
+											<TouchableOpacity
+												key={item.id}
+												style={[
+													styles.sideMenuItem,
+													isActive && styles.sideMenuItemActive,
+												]}
+												onPress={() => {
+													setActiveMenuItem(null);
+													item.onPress();
+												}}
+												activeOpacity={0.7}
+												delayPressIn={0}
+												hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+											>
+												<Text style={[
+													styles.sideMenuItemText,
+													isActive && styles.sideMenuItemTextActive,
+												]}>
+													{item.title}
+												</Text>
+												<Ionicons
+													name="chevron-forward"
+													size={20}
+													color={isActive ? PRIMARY_BLUE : TEXT_SECONDARY}
+												/>
+											</TouchableOpacity>
+										);
+									})}
+								</View>
 
-							{/* Logout */}
-							<TouchableOpacity
-								style={[
-									styles.sideMenuLogout,
-									activeMenuItem === 'logout' && styles.sideMenuLogoutActive,
-								]}
-								onPress={handleLogout}
-								activeOpacity={0.7}
-								delayPressIn={0}
-							>
-								<Text style={styles.sideMenuLogoutText}>Logout</Text>
-							</TouchableOpacity>
-						</ScrollView>
-					</Animated.View>
-				</>
-			)}
-		</View>
+								{/* Logout */}
+								<TouchableOpacity
+									style={[
+										styles.sideMenuLogout,
+										activeMenuItem === 'logout' && styles.sideMenuLogoutActive,
+									]}
+									onPress={handleLogout}
+									activeOpacity={0.7}
+									delayPressIn={0}
+									hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+								>
+									<Text style={styles.sideMenuLogoutText}>Logout</Text>
+								</TouchableOpacity>
+							</ScrollView>
+						</Animated.View>
+					</>
+				)
+			}
+		</View >
 	);
 }
 

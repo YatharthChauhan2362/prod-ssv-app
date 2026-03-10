@@ -126,7 +126,7 @@ export default function AdminCoursesScreen({ onLogout }: Props) {
 					{
 						text: "Don't leave",
 						style: 'cancel',
-						onPress: () => {},
+						onPress: () => { },
 					},
 					{
 						text: 'Discard',
@@ -171,7 +171,7 @@ export default function AdminCoursesScreen({ onLogout }: Props) {
 				(async () => {
 					try {
 						const allCourses: Course[] = [];
-						
+
 						// Load courses from all subjects in parallel for faster loading
 						const subjectPromises = SUBJECTS.map(async (subj) => {
 							let apiUrl = '';
@@ -226,10 +226,10 @@ export default function AdminCoursesScreen({ onLogout }: Props) {
 
 						const subjectResults = await Promise.all(subjectPromises);
 						const courses = subjectResults.flat();
-						
+
 						// Cache the fresh data
 						await AsyncStorage.setItem(cacheKey, JSON.stringify(courses));
-						
+
 						// Update UI with fresh data
 						setCourses(courses);
 					} catch (error) {
@@ -274,11 +274,11 @@ export default function AdminCoursesScreen({ onLogout }: Props) {
 								const response = await fetch(apiUrl, {
 									method: 'POST',
 									headers: { 'Content-Type': 'application/json' },
-								body: JSON.stringify({
-									action: 'deleteCourse',
-									subject: course.subject,
-									courseName: course.courseName,
-								}),
+									body: JSON.stringify({
+										action: 'deleteCourse',
+										subject: course.subject,
+										courseName: course.courseName,
+									}),
 								});
 								const data = await response.json();
 								if (data.success) {
@@ -417,10 +417,10 @@ export default function AdminCoursesScreen({ onLogout }: Props) {
 		}
 
 		setLoading(true);
-		
+
 		try {
 			let thumbnailBase64 = '';
-			
+
 			// Read thumbnail as base64 only if new file is selected
 			if (thumbnailUri) {
 				thumbnailBase64 = await FileSystem.readAsStringAsync(thumbnailUri, {
@@ -485,12 +485,12 @@ export default function AdminCoursesScreen({ onLogout }: Props) {
 				} else {
 					requestBody.existingThumbnailUrl = existingThumbnailUrl;
 				}
-				
+
 				// Backend expects oldChapterName
 				requestBody.oldChapterName = editingCourse.courseName;
 				requestBody.existingVideoUrl = ''; // No video in simplified structure
 			}
-			
+
 			const response = await fetch(apiUrl, {
 				method: 'POST',
 				headers: {
@@ -504,7 +504,7 @@ export default function AdminCoursesScreen({ onLogout }: Props) {
 			if (data.success) {
 				// Note: Notifications are created automatically on user devices
 				// when they check for new content. No need to create here.
-				
+
 				Alert.alert(
 					'Success',
 					editingCourse ? 'Course updated successfully!' : 'Course submitted successfully!',
@@ -653,274 +653,274 @@ export default function AdminCoursesScreen({ onLogout }: Props) {
 							{editingCourse ? 'Edit Course' : 'Add New Course'}
 						</Text>
 
-					{/* Subject Dropdown */}
-					<View style={[styles.inputGroup, showSubjectDropdown && styles.inputGroupDropdownOpen]}>
-						<Text style={styles.label}>Subject *</Text>
-						<TouchableOpacity
-							style={styles.dropdown}
-							onPress={() => {
-								setShowSubjectDropdown(!showSubjectDropdown);
-								setShowStandardDropdown(false);
-							}}
-							activeOpacity={0.7}
-						>
-							<Text style={[styles.dropdownText, !subject && styles.placeholder]}>
-								{subject || 'Select Subject'}
-							</Text>
-							<Ionicons
-								name={showSubjectDropdown ? 'chevron-up' : 'chevron-down'}
-								size={20}
-								color="#6B7280"
-							/>
-						</TouchableOpacity>
-						{showSubjectDropdown && (
-							<View style={styles.dropdownList}>
-								<ScrollView 
-									style={styles.dropdownScrollView}
-									contentContainerStyle={styles.dropdownScrollContent}
-									nestedScrollEnabled={true}
-									showsVerticalScrollIndicator={true}
-									keyboardShouldPersistTaps="always"
-									bounces={false}
-									scrollEnabled={true}
-								>
-									{SUBJECTS.map((sub) => (
-										<TouchableOpacity
-											key={sub}
-											style={styles.dropdownItem}
-											onPress={() => {
-												setSubject(sub);
-												setShowSubjectDropdown(false);
-											}}
-											activeOpacity={0.7}
-											delayPressIn={0}
-										>
-											<Text style={styles.dropdownItemText}>{sub}</Text>
-										</TouchableOpacity>
-									))}
-								</ScrollView>
-							</View>
-						)}
-					</View>
-
-					{/* Standard Dropdown */}
-					<View style={[styles.inputGroup, showStandardDropdown && styles.inputGroupDropdownOpen]}>
-						<Text style={styles.label}>Standard *</Text>
-						<TouchableOpacity
-							style={styles.dropdown}
-							onPress={() => {
-								setShowStandardDropdown(!showStandardDropdown);
-								setShowSubjectDropdown(false);
-							}}
-							activeOpacity={0.7}
-						>
-							<Text style={[styles.dropdownText, !standard && styles.placeholder]}>
-								{standard || 'Select Standard'}
-							</Text>
-							<Ionicons
-								name={showStandardDropdown ? 'chevron-up' : 'chevron-down'}
-								size={20}
-								color="#6B7280"
-							/>
-						</TouchableOpacity>
-						{showStandardDropdown && (
-							<View style={styles.dropdownList}>
-								<ScrollView 
-									style={styles.dropdownScrollView}
-									contentContainerStyle={styles.dropdownScrollContent}
-									nestedScrollEnabled={true}
-									showsVerticalScrollIndicator={true}
-									keyboardShouldPersistTaps="always"
-									bounces={false}
-									scrollEnabled={true}
-								>
-									{STANDARDS.map((std) => (
-										<TouchableOpacity
-											key={std}
-											style={styles.dropdownItem}
-											onPress={() => {
-												setStandard(std);
-												setShowStandardDropdown(false);
-											}}
-											activeOpacity={0.7}
-											delayPressIn={0}
-										>
-											<Text style={styles.dropdownItemText}>{std}</Text>
-										</TouchableOpacity>
-									))}
-								</ScrollView>
-							</View>
-						)}
-					</View>
-
-					{/* Course Name */}
-					<View style={[styles.inputGroup, showStandardDropdown && styles.inputGroupBehindDropdown]}>
-						<Text style={styles.label}>Course Name *</Text>
-						<Text style={styles.hintText}>This name will show in the main course screen</Text>
-						<TextInput
-							style={styles.input}
-							placeholder="Enter course name (e.g., Motion in 1D)"
-							value={courseName}
-							onChangeText={setCourseName}
-						/>
-					</View>
-
-					{/* Price Input */}
-					<View style={styles.inputGroup}>
-						<Text style={styles.label}>Price (₹) *</Text>
-						<TextInput
-							style={styles.input}
-							placeholder="Enter course price (0 for free)"
-							value={price}
-							onChangeText={setPrice}
-							keyboardType="numeric"
-						/>
-						<Text style={styles.hintText}>Set price in Indian Rupees. Enter 0 for free courses. This price unlocks the full course (all chapters, concepts, videos, PDFs) for non-code users.</Text>
-					</View>
-
-					{/* Expiry Date Input */}
-					<View style={styles.inputGroup}>
-						<Text style={styles.label}>Course Expiry Date *</Text>
-						<TouchableOpacity
-							style={styles.input}
-							onPress={() => setShowExpiryDatePicker(true)}
-							disabled={loading}
-						>
-							<View style={styles.dateInputContainer}>
-								<Text style={[styles.dateInputText, !expiryDate && styles.dateInputPlaceholder]}>
-									{expiryDate || 'Select expiry date'}
+						{/* Subject Dropdown */}
+						<View style={[styles.inputGroup, showSubjectDropdown && styles.inputGroupDropdownOpen]}>
+							<Text style={styles.label}>Subject *</Text>
+							<TouchableOpacity
+								style={styles.dropdown}
+								onPress={() => {
+									setShowSubjectDropdown(!showSubjectDropdown);
+									setShowStandardDropdown(false);
+								}}
+								activeOpacity={0.7}
+							>
+								<Text style={[styles.dropdownText, !subject && styles.placeholder]}>
+									{subject || 'Select Subject'}
 								</Text>
-								<Ionicons name="calendar-outline" size={20} color="#4E87FF" />
-							</View>
-						</TouchableOpacity>
-						{showExpiryDatePicker && (
-							<>
-								{Platform.OS === 'ios' && (
-									<View style={styles.iosDatePickerContainer}>
-										<TouchableOpacity
-											style={styles.iosDatePickerButton}
-											onPress={() => setShowExpiryDatePicker(false)}
-										>
-											<Text style={styles.iosDatePickerButtonText}>Done</Text>
-										</TouchableOpacity>
-									</View>
-								)}
-								<DateTimePicker
-									value={selectedExpiryDate}
-									mode="date"
-									display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-									onChange={onExpiryDateChange}
-									minimumDate={new Date()} // Only allow future dates
+								<Ionicons
+									name={showSubjectDropdown ? 'chevron-up' : 'chevron-down'}
+									size={20}
+									color="#6B7280"
 								/>
-							</>
-						)}
-						<Text style={styles.hintText}>After this date, the course will require payment even for code users. Only future dates are allowed.</Text>
-					</View>
+							</TouchableOpacity>
+							{showSubjectDropdown && (
+								<View style={styles.dropdownList}>
+									<ScrollView
+										style={styles.dropdownScrollView}
+										contentContainerStyle={styles.dropdownScrollContent}
+										nestedScrollEnabled={true}
+										showsVerticalScrollIndicator={true}
+										keyboardShouldPersistTaps="always"
+										bounces={false}
+										scrollEnabled={true}
+									>
+										{SUBJECTS.map((sub) => (
+											<TouchableOpacity
+												key={sub}
+												style={styles.dropdownItem}
+												onPress={() => {
+													setSubject(sub);
+													setShowSubjectDropdown(false);
+												}}
+												activeOpacity={0.7}
+												delayPressIn={0}
+											>
+												<Text style={styles.dropdownItemText}>{sub}</Text>
+											</TouchableOpacity>
+										))}
+									</ScrollView>
+								</View>
+							)}
+						</View>
 
-					{/* Thumbnail Upload */}
-					<View style={styles.inputGroup}>
-						<Text style={styles.label}>Course Thumbnail {!editingCourse ? '*' : ''}</Text>
-						{editingCourse && existingThumbnailUrl && (
-							<View style={styles.existingFileContainer}>
-								<Text style={styles.previewLabel}>Current Thumbnail Preview:</Text>
-								{existingThumbnailUrl ? (
-									<Image 
-										source={{ uri: existingThumbnailUrl }} 
+						{/* Standard Dropdown */}
+						<View style={[styles.inputGroup, showStandardDropdown && styles.inputGroupDropdownOpen]}>
+							<Text style={styles.label}>Standard *</Text>
+							<TouchableOpacity
+								style={styles.dropdown}
+								onPress={() => {
+									setShowStandardDropdown(!showStandardDropdown);
+									setShowSubjectDropdown(false);
+								}}
+								activeOpacity={0.7}
+							>
+								<Text style={[styles.dropdownText, !standard && styles.placeholder]}>
+									{standard || 'Select Standard'}
+								</Text>
+								<Ionicons
+									name={showStandardDropdown ? 'chevron-up' : 'chevron-down'}
+									size={20}
+									color="#6B7280"
+								/>
+							</TouchableOpacity>
+							{showStandardDropdown && (
+								<View style={styles.dropdownList}>
+									<ScrollView
+										style={styles.dropdownScrollView}
+										contentContainerStyle={styles.dropdownScrollContent}
+										nestedScrollEnabled={true}
+										showsVerticalScrollIndicator={true}
+										keyboardShouldPersistTaps="always"
+										bounces={false}
+										scrollEnabled={true}
+									>
+										{STANDARDS.map((std) => (
+											<TouchableOpacity
+												key={std}
+												style={styles.dropdownItem}
+												onPress={() => {
+													setStandard(std);
+													setShowStandardDropdown(false);
+												}}
+												activeOpacity={0.7}
+												delayPressIn={0}
+											>
+												<Text style={styles.dropdownItemText}>{std}</Text>
+											</TouchableOpacity>
+										))}
+									</ScrollView>
+								</View>
+							)}
+						</View>
+
+						{/* Course Name */}
+						<View style={[styles.inputGroup, showStandardDropdown && styles.inputGroupBehindDropdown]}>
+							<Text style={styles.label}>Course Name *</Text>
+							<Text style={styles.hintText}>This name will show in the main course screen</Text>
+							<TextInput
+								style={styles.input}
+								placeholder="Enter course name (e.g., Motion in 1D)"
+								value={courseName}
+								onChangeText={setCourseName}
+							/>
+						</View>
+
+						{/* Price Input */}
+						<View style={styles.inputGroup}>
+							<Text style={styles.label}>Price (₹) *</Text>
+							<TextInput
+								style={styles.input}
+								placeholder="Enter course price (0 for free)"
+								value={price}
+								onChangeText={setPrice}
+								keyboardType="numeric"
+							/>
+							<Text style={styles.hintText}>Set price in Indian Rupees. Enter 0 for free courses. This price unlocks the full course (all chapters, concepts, videos, PDFs) for non-code users.</Text>
+						</View>
+
+						{/* Expiry Date Input */}
+						<View style={styles.inputGroup}>
+							<Text style={styles.label}>Course Expiry Date *</Text>
+							<TouchableOpacity
+								style={styles.input}
+								onPress={() => setShowExpiryDatePicker(true)}
+								disabled={loading}
+							>
+								<View style={styles.dateInputContainer}>
+									<Text style={[styles.dateInputText, !expiryDate && styles.dateInputPlaceholder]}>
+										{expiryDate || 'Select expiry date'}
+									</Text>
+									<Ionicons name="calendar-outline" size={20} color="#4E87FF" />
+								</View>
+							</TouchableOpacity>
+							{showExpiryDatePicker && (
+								<>
+									{Platform.OS === 'ios' && (
+										<View style={styles.iosDatePickerContainer}>
+											<TouchableOpacity
+												style={styles.iosDatePickerButton}
+												onPress={() => setShowExpiryDatePicker(false)}
+											>
+												<Text style={styles.iosDatePickerButtonText}>Done</Text>
+											</TouchableOpacity>
+										</View>
+									)}
+									<DateTimePicker
+										value={selectedExpiryDate}
+										mode="date"
+										display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+										onChange={onExpiryDateChange}
+										minimumDate={new Date()} // Only allow future dates
+									/>
+								</>
+							)}
+							<Text style={styles.hintText}>After this date, the course will require payment even for code users. Only future dates are allowed.</Text>
+						</View>
+
+						{/* Thumbnail Upload */}
+						<View style={styles.inputGroup}>
+							<Text style={styles.label}>Course Thumbnail {!editingCourse ? '*' : ''}</Text>
+							{editingCourse && existingThumbnailUrl && (
+								<View style={styles.existingFileContainer}>
+									<Text style={styles.previewLabel}>Current Thumbnail Preview:</Text>
+									{existingThumbnailUrl ? (
+										<Image
+											source={{ uri: existingThumbnailUrl }}
+											style={styles.thumbnailPreview}
+											contentFit="cover"
+											cachePolicy="memory-disk"
+											transition={200}
+											onError={(error) => {
+												console.error('Error loading thumbnail:', error);
+											}}
+										/>
+									) : (
+										<View style={styles.thumbnailPlaceholder}>
+											<Ionicons name="image-outline" size={48} color="#9CA3AF" />
+											<Text style={styles.placeholderText}>No thumbnail available</Text>
+										</View>
+									)}
+									<Text style={styles.existingFileText}>Current thumbnail (leave as is or replace below)</Text>
+									{!thumbnailUri && (
+										<TouchableOpacity
+											style={styles.removeButton}
+											onPress={() => {
+												setExistingThumbnailUrl(null);
+												setThumbnailUri(null);
+												setThumbnailFileName('');
+											}}
+										>
+											<Ionicons name="close-circle" size={20} color="#EF4444" />
+											<Text style={styles.removeButtonText}>Remove & Upload New</Text>
+										</TouchableOpacity>
+									)}
+								</View>
+							)}
+							{(!editingCourse || !existingThumbnailUrl || thumbnailUri) && (
+								<TouchableOpacity style={styles.uploadButton} onPress={pickThumbnail}>
+									<Ionicons name="image-outline" size={24} color="#4E87FF" />
+									<Text style={styles.uploadButtonText}>
+										{thumbnailFileName || (editingCourse ? 'Upload New Thumbnail' : 'Upload Thumbnail')}
+									</Text>
+								</TouchableOpacity>
+							)}
+							{thumbnailUri && (
+								<View style={styles.newFileContainer}>
+									<Text style={styles.previewLabel}>New Thumbnail Preview:</Text>
+									<Image
+										source={{ uri: thumbnailUri }}
 										style={styles.thumbnailPreview}
 										contentFit="cover"
 										cachePolicy="memory-disk"
 										transition={200}
 										onError={(error) => {
-											console.error('Error loading thumbnail:', error);
+											console.error('Error loading new thumbnail:', error);
 										}}
 									/>
-								) : (
-									<View style={styles.thumbnailPlaceholder}>
-										<Ionicons name="image-outline" size={48} color="#9CA3AF" />
-										<Text style={styles.placeholderText}>No thumbnail available</Text>
-									</View>
-								)}
-								<Text style={styles.existingFileText}>Current thumbnail (leave as is or replace below)</Text>
-								{!thumbnailUri && (
-									<TouchableOpacity 
-										style={styles.removeButton}
-										onPress={() => {
-											setExistingThumbnailUrl(null);
-											setThumbnailUri(null);
-											setThumbnailFileName('');
-										}}
-									>
-										<Ionicons name="close-circle" size={20} color="#EF4444" />
-										<Text style={styles.removeButtonText}>Remove & Upload New</Text>
-									</TouchableOpacity>
-								)}
-							</View>
-						)}
-						{(!editingCourse || !existingThumbnailUrl || thumbnailUri) && (
-							<TouchableOpacity style={styles.uploadButton} onPress={pickThumbnail}>
-								<Ionicons name="image-outline" size={24} color="#4E87FF" />
-								<Text style={styles.uploadButtonText}>
-									{thumbnailFileName || (editingCourse ? 'Upload New Thumbnail' : 'Upload Thumbnail')}
+									<Text style={styles.existingFileText}>New thumbnail (will replace current)</Text>
+								</View>
+							)}
+							{editingCourse && (
+								<Text style={styles.hintText}>
+									{existingThumbnailUrl && !thumbnailUri
+										? 'Current thumbnail will be kept. Upload a new thumbnail to replace it.'
+										: existingThumbnailUrl && thumbnailUri
+											? 'New thumbnail will replace the current one.'
+											: 'Upload a new thumbnail to replace the existing one.'}
 								</Text>
-							</TouchableOpacity>
-						)}
-						{thumbnailUri && (
-							<View style={styles.newFileContainer}>
-								<Text style={styles.previewLabel}>New Thumbnail Preview:</Text>
-								<Image 
-									source={{ uri: thumbnailUri }} 
-									style={styles.thumbnailPreview}
-									contentFit="cover"
-									cachePolicy="memory-disk"
-									transition={200}
-									onError={(error) => {
-										console.error('Error loading new thumbnail:', error);
-									}}
-								/>
-								<Text style={styles.existingFileText}>New thumbnail (will replace current)</Text>
-							</View>
-						)}
-						{editingCourse && (
-							<Text style={styles.hintText}>
-								{existingThumbnailUrl && !thumbnailUri 
-									? 'Current thumbnail will be kept. Upload a new thumbnail to replace it.'
-									: existingThumbnailUrl && thumbnailUri
-									? 'New thumbnail will replace the current one.'
-									: 'Upload a new thumbnail to replace the existing one.'}
-							</Text>
-						)}
-					</View>
+							)}
+						</View>
 
 
-					{/* Submit Button */}
-					<View style={styles.formActions}>
-						{editingCourse && (
+						{/* Submit Button */}
+						<View style={styles.formActions}>
+							{editingCourse && (
+								<TouchableOpacity
+									style={styles.cancelButton}
+									onPress={cancelEdit}
+									disabled={loading}
+								>
+									<Text style={styles.cancelButtonText}>Cancel</Text>
+								</TouchableOpacity>
+							)}
 							<TouchableOpacity
-								style={styles.cancelButton}
-								onPress={cancelEdit}
+								style={[styles.submitButton, loading && styles.submitButtonDisabled]}
+								onPress={handleSubmit}
 								disabled={loading}
 							>
-								<Text style={styles.cancelButtonText}>Cancel</Text>
+								{loading ? (
+									<ActivityIndicator color="#FFFFFF" />
+								) : (
+									<>
+										<Ionicons name="checkmark-circle-outline" size={20} color="#FFFFFF" />
+										<Text style={styles.submitButtonText}>
+											{editingCourse ? 'Update Course' : 'Submit Course'}
+										</Text>
+									</>
+								)}
 							</TouchableOpacity>
-						)}
-						<TouchableOpacity
-							style={[styles.submitButton, loading && styles.submitButtonDisabled]}
-							onPress={handleSubmit}
-							disabled={loading}
-						>
-							{loading ? (
-								<ActivityIndicator color="#FFFFFF" />
-							) : (
-								<>
-									<Ionicons name="checkmark-circle-outline" size={20} color="#FFFFFF" />
-									<Text style={styles.submitButtonText}>
-										{editingCourse ? 'Update Course' : 'Submit Course'}
-									</Text>
-								</>
-							)}
-						</TouchableOpacity>
+						</View>
 					</View>
-				</View>
 				)}
 			</ScrollView>
 		</KeyboardAvoidingView>

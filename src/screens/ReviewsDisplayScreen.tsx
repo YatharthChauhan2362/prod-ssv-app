@@ -14,12 +14,12 @@ import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const PRIMARY_BLUE = '#4E87FF';
+const PRIMARY_ORANGE = '#F97316';
 const WHITE = '#FFFFFF';
 const TEXT_PRIMARY = '#111827';
 const TEXT_SECONDARY = '#6B7280';
 const BG_LIGHT = '#F8FAFC';
-const BG_LIGHT_BLUE = '#F0F7FF';
+const BG_LIGHT_ORANGE = '#FFF7ED';
 
 interface Review {
 	id: string;
@@ -58,7 +58,7 @@ export default function ReviewsDisplayScreen() {
 	const loadReviews = async (skipBackgroundRefresh = false) => {
 		try {
 			const cacheKey = '@cached_reviews';
-			
+
 			// Load cached reviews immediately
 			try {
 				const cached = await AsyncStorage.getItem(cacheKey);
@@ -95,7 +95,7 @@ export default function ReviewsDisplayScreen() {
 								reviews: data.reviews,
 							};
 							await AsyncStorage.setItem(cacheKey, JSON.stringify(cacheData));
-							
+
 							setReviews(data.reviews);
 						}
 					} catch (error) {
@@ -139,12 +139,12 @@ export default function ReviewsDisplayScreen() {
 	const formatReviewText = (text: string, maxLength: number = 100) => {
 		if (!text) return '';
 		if (text.length <= maxLength) return text;
-		
+
 		const startLength = Math.floor(maxLength * 0.4); // 40% at start
 		const endLength = Math.floor(maxLength * 0.4); // 40% at end
 		const start = text.substring(0, startLength);
 		const end = text.substring(text.length - endLength);
-		
+
 		return `${start}...${end}`;
 	};
 
@@ -175,7 +175,7 @@ export default function ReviewsDisplayScreen() {
 
 			{loading ? (
 				<View style={styles.loadingContainer}>
-					<ActivityIndicator size="large" color={PRIMARY_BLUE} />
+					<ActivityIndicator size="large" color={PRIMARY_ORANGE} />
 					<Text style={styles.loadingText}>Loading reviews...</Text>
 				</View>
 			) : (
@@ -197,7 +197,7 @@ export default function ReviewsDisplayScreen() {
 							<View key={review.id} style={styles.reviewCard}>
 								<View style={styles.reviewHeader}>
 									<View style={styles.avatarPlaceholder}>
-										<Ionicons name="person" size={24} color={TEXT_SECONDARY} />
+										<Ionicons name="person" size={24} color={'#F97316'} />
 									</View>
 									<View style={styles.reviewInfo}>
 										<Text style={styles.studentName}>{review.studentName}</Text>
@@ -217,14 +217,14 @@ export default function ReviewsDisplayScreen() {
 const styles = StyleSheet.create({
 	container: {
 		flex: 1,
-		backgroundColor: BG_LIGHT_BLUE,
+		backgroundColor: BG_LIGHT_ORANGE,
 	},
 	header: {
 		flexDirection: 'row',
 		alignItems: 'center',
 		paddingHorizontal: 20,
 		paddingBottom: 16,
-		backgroundColor: PRIMARY_BLUE,
+		backgroundColor: PRIMARY_ORANGE,
 		borderTopLeftRadius: 0,
 		borderTopRightRadius: 0,
 		borderBottomLeftRadius: 32,
@@ -321,7 +321,7 @@ const styles = StyleSheet.create({
 		width: 50,
 		height: 50,
 		borderRadius: 25,
-		backgroundColor: BG_LIGHT,
+		backgroundColor: '#FFF7ED', // Orange theme for person BG box
 		justifyContent: 'center',
 		alignItems: 'center',
 		marginRight: 12,

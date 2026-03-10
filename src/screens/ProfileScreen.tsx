@@ -14,6 +14,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
+import * as FileSystem from 'expo-file-system/legacy';
 
 const PRIMARY_BLUE = '#4E87FF';
 const WHITE = '#FFFFFF';
@@ -74,9 +75,13 @@ export default function ProfileScreen() {
 		if (!name) return 'U';
 		const parts = name.trim().split(' ');
 		if (parts.length >= 2) {
-			return (parts[0][0] + parts[1][0]).toUpperCase();
+			const first = parts[0];
+			const second = parts[1];
+			if (first && second && first.length > 0 && second.length > 0) {
+				return (first[0]! + second[0]!).toUpperCase();
+			}
 		}
-		return name[0].toUpperCase();
+		return name[0]?.toUpperCase() || 'U';
 	};
 
 	const handleDeleteAccount = () => {
@@ -186,19 +191,28 @@ export default function ProfileScreen() {
 			});
 
 			if (!result.canceled && result.assets[0]) {
-				const imageUri = result.assets[0].uri;
-				setProfileImageUri(imageUri);
-				
+				const tempUri = result.assets[0].uri;
+				const fileName = tempUri.split('/').pop() || 'profile.jpg';
+				const permanentUri = FileSystem.documentDirectory + fileName;
+
+				// Copy image to permanent app directory
+				await FileSystem.copyAsync({
+					from: tempUri,
+					to: permanentUri
+				});
+
+				setProfileImageUri(permanentUri);
+
 				// Save to AsyncStorage
 				const authUser = await AsyncStorage.getItem('@auth_user');
 				if (authUser) {
 					const user = JSON.parse(authUser);
 					const updatedUser = {
 						...user,
-						profileImage: imageUri,
+						profileImage: permanentUri,
 					};
 					await AsyncStorage.setItem('@auth_user', JSON.stringify(updatedUser));
-					setUserProfile({ ...userProfile, profileImage: imageUri });
+					setUserProfile({ ...userProfile, profileImage: permanentUri });
 					Alert.alert('Success', 'Profile image updated');
 				}
 			}
@@ -228,10 +242,10 @@ export default function ProfileScreen() {
 		{
 			title: 'Account',
 			items: [
-				{ 
-					label: 'Access Type', 
-					value: userProfile.hasFreeAccess ? 'Paid Access' : 'Standard Access', 
-					icon: 'key-outline' 
+				{
+					label: 'Access Type',
+					value: userProfile.hasFreeAccess ? 'Paid Access' : 'Standard Access',
+					icon: 'key-outline'
 				},
 			],
 		},
@@ -347,7 +361,7 @@ export default function ProfileScreen() {
 						<Text style={styles.actionButtonText}>Help & Support</Text>
 						<Ionicons name="chevron-forward" size={20} color={TEXT_SECONDARY} />
 					</TouchableOpacity>
-					
+
 					<TouchableOpacity
 						style={[styles.actionButton, styles.deleteAccountButton]}
 						onPress={handleDeleteAccount}

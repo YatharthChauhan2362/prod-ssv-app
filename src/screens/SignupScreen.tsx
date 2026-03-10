@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as FileSystem from 'expo-file-system/legacy';
 import TermsAndConditionsScreen from './TermsAndConditionsScreen';
 
 type SignupData = {
@@ -116,8 +117,17 @@ export default function SignupScreen({ onSignedUp, onBack, onLoggedIn, requiresC
 			});
 
 			if (!result.canceled && result.assets[0]) {
-				const imageUri = result.assets[0].uri;
-				setProfileImageUri(imageUri);
+				const tempUri = result.assets[0].uri;
+				const fileName = tempUri.split('/').pop() || 'profile.jpg';
+				const permanentUri = FileSystem.documentDirectory + fileName;
+
+				// Copy image to permanent app directory
+				await FileSystem.copyAsync({
+					from: tempUri,
+					to: permanentUri
+				});
+
+				setProfileImageUri(permanentUri);
 			}
 		} catch (error: any) {
 			console.error('Error picking image:', error);
@@ -130,61 +140,10 @@ export default function SignupScreen({ onSignedUp, onBack, onLoggedIn, requiresC
 		fetchIndianStates();
 	}, []);
 
-	const fetchIndianStates = async () => {
+	const fetchIndianStates = () => {
 		setLoadingStates(true);
+		// Use hardcoded list of all Indian states directly (avoids 3rd-party API dependency)
 		try {
-			// Using a free API for Indian states with timeout
-			const controller = new AbortController();
-			const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
-			
-			const response = await fetch('https://india-location-hub.in/api/locations/states', {
-				method: 'GET',
-				headers: {
-					'Accept': 'application/json',
-				},
-				signal: controller.signal,
-			});
-
-			clearTimeout(timeoutId);
-
-			// Check if response is OK
-			if (!response.ok) {
-				throw new Error(`HTTP error! status: ${response.status}`);
-			}
-
-			// Check content type before parsing
-			const contentType = response.headers.get('content-type');
-			if (!contentType || !contentType.includes('application/json')) {
-				throw new Error('Response is not JSON');
-			}
-
-			// Get response text first to check if it's valid JSON
-			const responseText = await response.text();
-			if (!responseText || responseText.trim().length === 0) {
-				throw new Error('Empty response');
-			}
-
-			// Try to parse JSON
-			let data;
-			try {
-				data = JSON.parse(responseText);
-			} catch (parseError) {
-				console.error('JSON parse error. Response text:', responseText.substring(0, 100));
-				throw new Error('Invalid JSON response');
-			}
-			
-			if (data.success && data.data && data.data.states) {
-				setStates(data.data.states);
-				setLoadingStates(false);
-				return;
-			} else {
-				// Fallback: Use a hardcoded list of major Indian states
-				throw new Error('API response format not as expected');
-			}
-		} catch (error: any) {
-			// Silently fallback to hardcoded list - don't show error to user
-			console.error('Error fetching states (using fallback):', error?.message || error);
-			// Fallback to comprehensive hardcoded list of all Indian states
 			setStates([
 				{ id: 1, name: 'Andhra Pradesh', code: 'AP' },
 				{ id: 2, name: 'Arunachal Pradesh', code: 'AR' },
@@ -269,7 +228,7 @@ export default function SignupScreen({ onSignedUp, onBack, onLoggedIn, requiresC
 	const handleContinue = async () => {
 		// Check required fields
 		const requiredFields = [name, email, phone, password, confirmPassword, state, district, standard];
-		
+
 		if (requiredFields.some(field => !field.trim())) {
 			setError('Please fill in all fields');
 			return;
@@ -312,7 +271,7 @@ export default function SignupScreen({ onSignedUp, onBack, onLoggedIn, requiresC
 		try {
 			// Always use SSV API (code is now optional for all users)
 			const apiUrl = process.env.EXPO_PUBLIC_SSV_STUDENTS_API_URL;
-			
+
 			if (!apiUrl) {
 				setError('API URL not configured');
 				setLoading(false);
@@ -345,7 +304,7 @@ export default function SignupScreen({ onSignedUp, onBack, onLoggedIn, requiresC
 			});
 
 			const data = await response.json();
-			
+
 			if (data.success) {
 				// Save profile image to AsyncStorage if provided
 				if (profileImageUri) {
@@ -380,7 +339,7 @@ export default function SignupScreen({ onSignedUp, onBack, onLoggedIn, requiresC
 					});
 
 					const loginData = await loginResponse.json();
-					
+
 					if (loginData.success && loginData.user) {
 						// Store session info in AsyncStorage with profile image if provided
 						const userWithImage = {
@@ -389,7 +348,7 @@ export default function SignupScreen({ onSignedUp, onBack, onLoggedIn, requiresC
 						};
 						await AsyncStorage.setItem('@auth_user', JSON.stringify(userWithImage));
 						await AsyncStorage.setItem('@auth_session', 'active');
-						
+
 						// Call onLoggedIn if provided (for SSV), otherwise use onSignedUp (for external - but should also log in)
 						if (onLoggedIn) {
 							onLoggedIn();
@@ -442,7 +401,7 @@ export default function SignupScreen({ onSignedUp, onBack, onLoggedIn, requiresC
 				behavior={Platform.OS === 'ios' ? 'padding' : undefined}
 				keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
 			>
-				<ScrollView 
+				<ScrollView
 					style={styles.scrollView}
 					contentContainerStyle={styles.scrollContent}
 					keyboardShouldPersistTaps="handled"
@@ -451,8 +410,8 @@ export default function SignupScreen({ onSignedUp, onBack, onLoggedIn, requiresC
 					scrollEnabled={Platform.OS === 'ios' ? (!showStateDropdown && !showStandardDropdown) : true}
 				>
 					<TouchableOpacity style={styles.backButton} onPress={onBack}>
-				<Ionicons name="arrow-back" size={24} color="#111827" />
-			</TouchableOpacity>
+						<Ionicons name="arrow-back" size={24} color="#111827" />
+					</TouchableOpacity>
 
 					<Text style={styles.title}>Create Your Account</Text>
 
@@ -481,308 +440,308 @@ export default function SignupScreen({ onSignedUp, onBack, onLoggedIn, requiresC
 						</TouchableOpacity>
 						<Text style={styles.profileImageLabel}>Profile Picture</Text>
 					</View>
-			<View style={styles.progressContainer}>
-				<Text style={styles.progressText}>Step 1 of 2</Text>
-				<View style={styles.progressBar}>
-					<View style={[styles.progressFill, { width: '50%' }]} />
-				</View>
-			</View>
-
-			{error ? <Text key="error" style={styles.errorText}>{error}</Text> : null}
-
-			{/* Registration Code (Optional) */}
-			<View style={styles.codeContainer}>
-				<Text style={styles.label}>Registration Code (Optional)</Text>
-				<TextInput
-					placeholder="Enter code for free access (optional)"
-					style={[
-						styles.input,
-						codeValid === true && styles.inputValid,
-						codeValid === false && styles.inputInvalid,
-					]}
-					value={registrationCode}
-					onChangeText={(text) => {
-						const upperText = text.toUpperCase().replace(/[^A-Z0-9]/g, '');
-						setRegistrationCode(upperText);
-						setError('');
-						setCodeValid(null);
-						if (upperText.length === 8) {
-							validateRegistrationCode(upperText);
-						} else if (upperText.length === 0) {
-							setCodeValid(null);
-						}
-					}}
-					editable={!loading && !validatingCode}
-					autoCapitalize="characters"
-					maxLength={8}
-				/>
-				{validatingCode && (
-					<ActivityIndicator key="validating" size="small" color="#4E87FF" style={styles.codeIndicator} />
-				)}
-				{codeValid === true && (
-					<Ionicons key="valid" name="checkmark-circle" size={24} color="#10B981" style={styles.codeIndicator} />
-				)}
-				{codeValid === false && (
-					<Ionicons key="invalid" name="close-circle" size={24} color="#EF4444" style={styles.codeIndicator} />
-				)}
-			</View>
-			<Text style={styles.codeHint}>
-				Enter registration code for free access to all courses
-			</Text>
-
-			<TextInput
-				placeholder="Full Name"
-				style={styles.input}
-				value={name}
-				onChangeText={(text) => {
-					setName(text);
-					setError('');
-				}}
-				editable={!loading}
-				autoCapitalize="words"
-			/>
-
-			<TextInput
-				placeholder="Email Address"
-				style={styles.input}
-				keyboardType="email-address"
-				autoCapitalize="none"
-				value={email}
-				onChangeText={(text) => {
-					setEmail(text);
-					setError('');
-				}}
-				editable={!loading}
-			/>
-
-			<View style={styles.phoneContainer}>
-				<View style={styles.countryCode}>
-					<Text style={styles.countryCodeText}>+91</Text>
-				</View>
-				<TextInput
-					placeholder="Phone Number"
-					style={[styles.input, styles.phoneInput]}
-					keyboardType="phone-pad"
-					value={phone}
-					onChangeText={(text) => {
-						setPhone(text);
-						setError('');
-					}}
-					editable={!loading}
-					maxLength={10}
-				/>
-			</View>
-
-			<View style={styles.passwordContainer}>
-				<TextInput
-					placeholder="Password"
-					style={styles.input}
-					secureTextEntry
-					value={password}
-					onChangeText={(text) => {
-						setPassword(text);
-						setError('');
-					}}
-					editable={!loading}
-				/>
-				{password.length > 0 && (
-					<View key="passwordStrength" style={styles.passwordStrengthContainer}>
-						<View style={styles.strengthBar}>
-							<View
-								style={[
-									styles.strengthFill,
-									{
-										width: `${(passwordStrength.strength / 3) * 100}%`,
-										backgroundColor:
-											passwordStrength.strength === 1
-												? '#EF4444'
-												: passwordStrength.strength === 2
-												? '#F59E0B'
-												: '#10B981',
-									},
-								]}
-							/>
+					<View style={styles.progressContainer}>
+						<Text style={styles.progressText}>Step 1 of 2</Text>
+						<View style={styles.progressBar}>
+							<View style={[styles.progressFill, { width: '50%' }]} />
 						</View>
-						<Text style={styles.strengthText}>{passwordStrength.label}</Text>
 					</View>
-				)}
-			</View>
 
-			<TextInput
-				placeholder="Confirm Password"
-				style={styles.input}
-				secureTextEntry
-				value={confirmPassword}
-				onChangeText={(text) => {
-					setConfirmPassword(text);
-					setError('');
-				}}
-				editable={!loading}
-			/>
+					{error ? <Text key="error" style={styles.errorText}>{error}</Text> : null}
 
-			{/* State Dropdown */}
-			<View style={[styles.inputGroup, showStateDropdown && styles.inputGroupDropdownOpen]}>
-				<Text style={styles.label}>State *</Text>
-				<TouchableOpacity
-					style={styles.dropdown}
-					onPress={() => {
-						setShowStateDropdown(!showStateDropdown);
-						setShowStandardDropdown(false);
-					}}
-					disabled={loading || loadingStates}
-				>
-					<Text style={[styles.dropdownText, !state && styles.placeholder]}>
-						{state || (loadingStates ? 'Loading states...' : 'Select State')}
-					</Text>
-					{loadingStates ? (
-						<ActivityIndicator size="small" color="#6B7280" />
-					) : (
-						<Ionicons
-							name={showStateDropdown ? 'chevron-up' : 'chevron-down'}
-							size={20}
-							color="#6B7280"
+					{/* Registration Code (Optional) */}
+					<View style={styles.codeContainer}>
+						<Text style={styles.label}>Registration Code (Optional)</Text>
+						<TextInput
+							placeholder="Enter code for free access (optional)"
+							style={[
+								styles.input,
+								codeValid === true && styles.inputValid,
+								codeValid === false && styles.inputInvalid,
+							]}
+							value={registrationCode}
+							onChangeText={(text) => {
+								const upperText = text.toUpperCase().replace(/[^A-Z0-9]/g, '');
+								setRegistrationCode(upperText);
+								setError('');
+								setCodeValid(null);
+								if (upperText.length === 8) {
+									validateRegistrationCode(upperText);
+								} else if (upperText.length === 0) {
+									setCodeValid(null);
+								}
+							}}
+							editable={!loading && !validatingCode}
+							autoCapitalize="characters"
+							maxLength={8}
 						/>
-					)}
-				</TouchableOpacity>
-				{showStateDropdown && (
-					<View 
-						style={styles.dropdownList}
-						onStartShouldSetResponder={() => true}
-						onMoveShouldSetResponder={() => true}
-					>
-						<ScrollView 
-							style={styles.dropdownScrollView}
-							contentContainerStyle={styles.dropdownScrollContent}
-							nestedScrollEnabled={Platform.OS === 'android'}
-							showsVerticalScrollIndicator={true}
-							keyboardShouldPersistTaps="handled"
-							bounces={Platform.OS === 'ios'}
-							onStartShouldSetResponder={() => true}
-							onMoveShouldSetResponder={() => true}
-							onStartShouldSetResponderCapture={() => true}
-							onMoveShouldSetResponderCapture={() => true}
-						>
-							{states.map((stateItem, index) => (
-								<TouchableOpacity
-									key={`state-${stateItem.id || index}`}
-									style={styles.dropdownItem}
-									onPress={() => {
-										setState(stateItem.name);
-										setShowStateDropdown(false);
-									}}
-									activeOpacity={0.7}
-								>
-									<Text style={styles.dropdownItemText}>{stateItem.name}</Text>
-								</TouchableOpacity>
-							))}
-						</ScrollView>
+						{validatingCode && (
+							<ActivityIndicator key="validating" size="small" color="#4E87FF" style={styles.codeIndicator} />
+						)}
+						{codeValid === true && (
+							<Ionicons key="valid" name="checkmark-circle" size={24} color="#10B981" style={styles.codeIndicator} />
+						)}
+						{codeValid === false && (
+							<Ionicons key="invalid" name="close-circle" size={24} color="#EF4444" style={styles.codeIndicator} />
+						)}
 					</View>
-				)}
-			</View>
-
-			{/* District Input */}
-			<TextInput
-				placeholder="District *"
-				style={styles.input}
-				value={district}
-				onChangeText={(text) => {
-					setDistrict(text);
-					setError('');
-				}}
-				editable={!loading}
-				autoCapitalize="words"
-			/>
-
-			{/* Standard Dropdown */}
-			<View style={[styles.inputGroup, showStandardDropdown && styles.inputGroupDropdownOpen]}>
-				<Text style={styles.label}>Standard *</Text>
-				<TouchableOpacity
-					style={styles.dropdown}
-					onPress={() => {
-						setShowStandardDropdown(!showStandardDropdown);
-						setShowStateDropdown(false);
-					}}
-					disabled={loading}
-				>
-					<Text style={[styles.dropdownText, !standard && styles.placeholder]}>
-						{standard || 'Select Standard'}
+					<Text style={styles.codeHint}>
+						Enter registration code for free access to all courses
 					</Text>
-					<Ionicons
-						name={showStandardDropdown ? 'chevron-up' : 'chevron-down'}
-						size={20}
-						color="#6B7280"
-					/>
-				</TouchableOpacity>
-				{showStandardDropdown && (
-					<View 
-						style={styles.dropdownList}
-						onStartShouldSetResponder={() => true}
-						onMoveShouldSetResponder={() => true}
-					>
-						<ScrollView 
-							style={styles.dropdownScrollView}
-							contentContainerStyle={styles.dropdownScrollContent}
-							nestedScrollEnabled={Platform.OS === 'android'}
-							showsVerticalScrollIndicator={true}
-							keyboardShouldPersistTaps="handled"
-							bounces={Platform.OS === 'ios'}
-							onStartShouldSetResponder={() => true}
-							onMoveShouldSetResponder={() => true}
-							onStartShouldSetResponderCapture={() => true}
-							onMoveShouldSetResponderCapture={() => true}
-						>
-							{STANDARDS.map((std) => (
-								<TouchableOpacity
-									key={std}
-									style={styles.dropdownItem}
-									onPress={() => {
-										setStandard(std);
-										setShowStandardDropdown(false);
-									}}
-									activeOpacity={0.7}
-								>
-									<Text style={styles.dropdownItemText}>{std}</Text>
-								</TouchableOpacity>
-							))}
-						</ScrollView>
-					</View>
-				)}
-			</View>
 
-			{/* Terms and Conditions */}
-			<View style={styles.checkboxContainer}>
-				<TouchableOpacity
-					style={styles.checkboxRow}
-					onPress={() => setAgreeToTerms(!agreeToTerms)}
-					disabled={loading}
-				>
-					<View style={[styles.checkbox, agreeToTerms && styles.checkboxChecked]}>
-						{agreeToTerms && <Ionicons name="checkmark" size={16} color="#FFFFFF" />}
+					<TextInput
+						placeholder="Full Name"
+						style={styles.input}
+						value={name}
+						onChangeText={(text) => {
+							setName(text);
+							setError('');
+						}}
+						editable={!loading}
+						autoCapitalize="words"
+					/>
+
+					<TextInput
+						placeholder="Email Address"
+						style={styles.input}
+						keyboardType="email-address"
+						autoCapitalize="none"
+						value={email}
+						onChangeText={(text) => {
+							setEmail(text);
+							setError('');
+						}}
+						editable={!loading}
+					/>
+
+					<View style={styles.phoneContainer}>
+						<View style={styles.countryCode}>
+							<Text style={styles.countryCodeText}>+91</Text>
+						</View>
+						<TextInput
+							placeholder="Phone Number"
+							style={[styles.input, styles.phoneInput]}
+							keyboardType="phone-pad"
+							value={phone}
+							onChangeText={(text) => {
+								setPhone(text);
+								setError('');
+							}}
+							editable={!loading}
+							maxLength={10}
+						/>
 					</View>
-					<View style={styles.checkboxLabelContainer}>
-						<Text style={styles.checkboxLabel}>
-							I agree to{' '}
-						</Text>
-						<TouchableOpacity onPress={() => setShowTermsModal(true)}>
-							<Text style={styles.checkboxLink}>
-								Terms & Conditions
+
+					<View style={styles.passwordContainer}>
+						<TextInput
+							placeholder="Password"
+							style={styles.input}
+							secureTextEntry
+							value={password}
+							onChangeText={(text) => {
+								setPassword(text);
+								setError('');
+							}}
+							editable={!loading}
+						/>
+						{password.length > 0 && (
+							<View key="passwordStrength" style={styles.passwordStrengthContainer}>
+								<View style={styles.strengthBar}>
+									<View
+										style={[
+											styles.strengthFill,
+											{
+												width: `${(passwordStrength.strength / 3) * 100}%`,
+												backgroundColor:
+													passwordStrength.strength === 1
+														? '#EF4444'
+														: passwordStrength.strength === 2
+															? '#F59E0B'
+															: '#10B981',
+											},
+										]}
+									/>
+								</View>
+								<Text style={styles.strengthText}>{passwordStrength.label}</Text>
+							</View>
+						)}
+					</View>
+
+					<TextInput
+						placeholder="Confirm Password"
+						style={styles.input}
+						secureTextEntry
+						value={confirmPassword}
+						onChangeText={(text) => {
+							setConfirmPassword(text);
+							setError('');
+						}}
+						editable={!loading}
+					/>
+
+					{/* State Dropdown */}
+					<View style={[styles.inputGroup, showStateDropdown && styles.inputGroupDropdownOpen]}>
+						<Text style={styles.label}>State *</Text>
+						<TouchableOpacity
+							style={styles.dropdown}
+							onPress={() => {
+								setShowStateDropdown(!showStateDropdown);
+								setShowStandardDropdown(false);
+							}}
+							disabled={loading || loadingStates}
+						>
+							<Text style={[styles.dropdownText, !state && styles.placeholder]}>
+								{state || (loadingStates ? 'Loading states...' : 'Select State')}
 							</Text>
+							{loadingStates ? (
+								<ActivityIndicator size="small" color="#6B7280" />
+							) : (
+								<Ionicons
+									name={showStateDropdown ? 'chevron-up' : 'chevron-down'}
+									size={20}
+									color="#6B7280"
+								/>
+							)}
+						</TouchableOpacity>
+						{showStateDropdown && (
+							<View
+								style={styles.dropdownList}
+								onStartShouldSetResponder={() => true}
+								onMoveShouldSetResponder={() => true}
+							>
+								<ScrollView
+									style={styles.dropdownScrollView}
+									contentContainerStyle={styles.dropdownScrollContent}
+									nestedScrollEnabled={Platform.OS === 'android'}
+									showsVerticalScrollIndicator={true}
+									keyboardShouldPersistTaps="handled"
+									bounces={Platform.OS === 'ios'}
+									onStartShouldSetResponder={() => true}
+									onMoveShouldSetResponder={() => true}
+									onStartShouldSetResponderCapture={() => true}
+									onMoveShouldSetResponderCapture={() => true}
+								>
+									{states.map((stateItem, index) => (
+										<TouchableOpacity
+											key={`state-${stateItem.id || index}`}
+											style={styles.dropdownItem}
+											onPress={() => {
+												setState(stateItem.name);
+												setShowStateDropdown(false);
+											}}
+											activeOpacity={0.7}
+										>
+											<Text style={styles.dropdownItemText}>{stateItem.name}</Text>
+										</TouchableOpacity>
+									))}
+								</ScrollView>
+							</View>
+						)}
+					</View>
+
+					{/* District Input */}
+					<TextInput
+						placeholder="District *"
+						style={styles.input}
+						value={district}
+						onChangeText={(text) => {
+							setDistrict(text);
+							setError('');
+						}}
+						editable={!loading}
+						autoCapitalize="words"
+					/>
+
+					{/* Standard Dropdown */}
+					<View style={[styles.inputGroup, showStandardDropdown && styles.inputGroupDropdownOpen]}>
+						<Text style={styles.label}>Standard *</Text>
+						<TouchableOpacity
+							style={styles.dropdown}
+							onPress={() => {
+								setShowStandardDropdown(!showStandardDropdown);
+								setShowStateDropdown(false);
+							}}
+							disabled={loading}
+						>
+							<Text style={[styles.dropdownText, !standard && styles.placeholder]}>
+								{standard || 'Select Standard'}
+							</Text>
+							<Ionicons
+								name={showStandardDropdown ? 'chevron-up' : 'chevron-down'}
+								size={20}
+								color="#6B7280"
+							/>
+						</TouchableOpacity>
+						{showStandardDropdown && (
+							<View
+								style={styles.dropdownList}
+								onStartShouldSetResponder={() => true}
+								onMoveShouldSetResponder={() => true}
+							>
+								<ScrollView
+									style={styles.dropdownScrollView}
+									contentContainerStyle={styles.dropdownScrollContent}
+									nestedScrollEnabled={Platform.OS === 'android'}
+									showsVerticalScrollIndicator={true}
+									keyboardShouldPersistTaps="handled"
+									bounces={Platform.OS === 'ios'}
+									onStartShouldSetResponder={() => true}
+									onMoveShouldSetResponder={() => true}
+									onStartShouldSetResponderCapture={() => true}
+									onMoveShouldSetResponderCapture={() => true}
+								>
+									{STANDARDS.map((std) => (
+										<TouchableOpacity
+											key={std}
+											style={styles.dropdownItem}
+											onPress={() => {
+												setStandard(std);
+												setShowStandardDropdown(false);
+											}}
+											activeOpacity={0.7}
+										>
+											<Text style={styles.dropdownItemText}>{std}</Text>
+										</TouchableOpacity>
+									))}
+								</ScrollView>
+							</View>
+						)}
+					</View>
+
+					{/* Terms and Conditions */}
+					<View style={styles.checkboxContainer}>
+						<TouchableOpacity
+							style={styles.checkboxRow}
+							onPress={() => setAgreeToTerms(!agreeToTerms)}
+							disabled={loading}
+						>
+							<View style={[styles.checkbox, agreeToTerms && styles.checkboxChecked]}>
+								{agreeToTerms && <Ionicons name="checkmark" size={16} color="#FFFFFF" />}
+							</View>
+							<View style={styles.checkboxLabelContainer}>
+								<Text style={styles.checkboxLabel}>
+									I agree to{' '}
+								</Text>
+								<TouchableOpacity onPress={() => setShowTermsModal(true)}>
+									<Text style={styles.checkboxLink}>
+										Terms & Conditions
+									</Text>
+								</TouchableOpacity>
+							</View>
 						</TouchableOpacity>
 					</View>
-				</TouchableOpacity>
-			</View>
 
-			<TouchableOpacity
-				style={[styles.primaryBtn, loading && styles.primaryBtnDisabled]}
-				onPress={handleContinue}
-				disabled={loading}
-			>
-				{loading ? (
-					<ActivityIndicator color="#FFFFFF" />
-				) : (
-					<Text style={styles.primaryText}>Continue</Text>
-				)}
-			</TouchableOpacity>
+					<TouchableOpacity
+						style={[styles.primaryBtn, loading && styles.primaryBtnDisabled]}
+						onPress={handleContinue}
+						disabled={loading}
+					>
+						{loading ? (
+							<ActivityIndicator color="#FFFFFF" />
+						) : (
+							<Text style={styles.primaryText}>Continue</Text>
+						)}
+					</TouchableOpacity>
 				</ScrollView>
 			</KeyboardAvoidingView>
 		</>

@@ -3,7 +3,6 @@
  * Fetches live streams from Supabase (synced from YouTube)
  */
 
-import { supabase } from '../lib/supabase';
 import {
 	getCached,
 	setCached,
@@ -30,7 +29,7 @@ export interface LiveStream {
 export async function fetchCurrentLiveStreams(): Promise<LiveStream[]> {
 	try {
 		const cacheKey = CACHE_KEYS.LIVE_STREAMS;
-		
+
 		// Try cache first (live streams change frequently, so cache is short)
 		const cached = await getCached<LiveStream[]>(cacheKey, CACHE_DURATION.LIVE_STREAMS);
 		if (cached) {
@@ -59,23 +58,13 @@ export async function fetchCurrentLiveStreams(): Promise<LiveStream[]> {
  */
 async function fetchCurrentLiveStreamsFresh(): Promise<LiveStream[]> {
 	try {
-		const { data, error } = await supabase
-			.from('live_streams')
-			.select('*')
-			.eq('status', 'live')
-			.order('actual_start_time', { ascending: false });
+		// Supabase is not used in this project
+		const streams: LiveStream[] = [];
 
-		if (error) {
-			console.error('Error fetching current live streams:', error);
-			return [];
-		}
-
-		const streams = data || [];
-		
 		// Cache the results
 		const cacheKey = CACHE_KEYS.LIVE_STREAMS;
 		await setCached(cacheKey, streams);
-		
+
 		return streams;
 	} catch (error) {
 		console.error('Error fetching current live streams fresh:', error);
@@ -89,7 +78,7 @@ async function fetchCurrentLiveStreamsFresh(): Promise<LiveStream[]> {
 export async function fetchUpcomingLiveStreams(): Promise<LiveStream[]> {
 	try {
 		const cacheKey = CACHE_KEYS.UPCOMING_LIVE_STREAMS;
-		
+
 		// Try cache first
 		const cached = await getCached<LiveStream[]>(cacheKey, CACHE_DURATION.LIVE_STREAMS);
 		if (cached) {
@@ -118,23 +107,13 @@ export async function fetchUpcomingLiveStreams(): Promise<LiveStream[]> {
  */
 async function fetchUpcomingLiveStreamsFresh(): Promise<LiveStream[]> {
 	try {
-		const { data, error } = await supabase
-			.from('live_streams')
-			.select('*')
-			.eq('status', 'upcoming')
-			.order('scheduled_start_time', { ascending: true });
+		// Supabase is not used in this project
+		const streams: LiveStream[] = [];
 
-		if (error) {
-			console.error('Error fetching upcoming live streams:', error);
-			return [];
-		}
-
-		const streams = data || [];
-		
 		// Cache the results
 		const cacheKey = CACHE_KEYS.UPCOMING_LIVE_STREAMS;
 		await setCached(cacheKey, streams);
-		
+
 		return streams;
 	} catch (error) {
 		console.error('Error fetching upcoming live streams fresh:', error);

@@ -27,13 +27,22 @@ const subjectIcons: Record<string, string> = {
 	Mathematics: 'M'
 };
 
+const getSubjectColor = (subject: string) => {
+	switch (subject) {
+		case 'Physics': return { bg: '#FEF2F2', border: '#FCA5A5', text: '#EF4444' };
+		case 'Chemistry': return { bg: '#E8F9FD', border: '#90E0EF', text: '#00B4D8' };
+		case 'Mathematics': return { bg: '#F5F3FF', border: '#C4B5FD', text: '#8B5CF6' };
+		default: return { bg: '#F0F7FF', border: 'rgba(78, 135, 255, 0.2)', text: '#4E87FF' };
+	}
+};
+
 export default function ChapterSelectionScreen() {
 	const navigation = useNavigation<NativeStackNavigationProp<any>>();
 	const route = useRoute();
 	const insets = useSafeAreaInsets();
 	const params = (route.params as any) || {};
 	const { subject, thumbnailUrl, course } = params;
-	
+
 	const [chapters, setChapters] = useState<Chapter[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [userProfile, setUserProfile] = useState<any>({});
@@ -73,7 +82,7 @@ export default function ChapterSelectionScreen() {
 			const courseName = course?.courseName || course?.chapterName || course?.title || '';
 
 			// Include courseName in cache key to cache filtered results
-			const cacheKey = courseName 
+			const cacheKey = courseName
 				? `@cached_chapters_${subject}_${userStandard}_${courseName}`
 				: `@cached_chapters_${subject}_${userStandard}`;
 
@@ -97,10 +106,10 @@ export default function ChapterSelectionScreen() {
 					try {
 						// Pass courseName to filter chapters and reduce data load
 						const data = await fetchChapters(subject, userStandard, courseName || undefined);
-						
+
 						// Cache the fresh data
 						await AsyncStorage.setItem(cacheKey, JSON.stringify(data));
-						
+
 						setChapters(data);
 					} catch (error) {
 						console.error('Error loading chapters:', error);
@@ -129,11 +138,12 @@ export default function ChapterSelectionScreen() {
 	};
 
 	const subjectIcon = subjectIcons[subject] || '📚';
+	const colors = getSubjectColor(subject);
 
 	return (
 		<View style={styles.container}>
 			{/* Header */}
-			<View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+			<View style={[styles.header, { paddingTop: insets.top + 12, backgroundColor: colors.text }]}>
 				<TouchableOpacity
 					style={styles.backButton}
 					onPress={() => {
@@ -162,7 +172,7 @@ export default function ChapterSelectionScreen() {
 			>
 				{loading ? (
 					<View style={styles.loadingContainer}>
-						<ModernLoading size="large" color={PRIMARY_BLUE} />
+						<ModernLoading size="large" color={colors.text} />
 						<Text style={styles.loadingText}>Loading chapters...</Text>
 					</View>
 				) : chapters.length === 0 ? (
@@ -175,12 +185,20 @@ export default function ChapterSelectionScreen() {
 						{chapters.map((chapter) => (
 							<TouchableOpacity
 								key={chapter.id}
-								style={[styles.chapterCard, { borderLeftColor: PRIMARY_BLUE }]}
+								style={[
+									styles.chapterCard,
+									{
+										borderLeftColor: colors.text,
+										borderColor: colors.border,
+										backgroundColor: colors.bg,
+										shadowColor: colors.text
+									}
+								]}
 								onPress={() => handleChapterPress(chapter)}
 								activeOpacity={0.8}
 							>
 								<View style={styles.chapterCardContent}>
-									<View style={styles.chapterIcon}>
+									<View style={[styles.chapterIcon, { backgroundColor: colors.text }]}>
 										<Text style={styles.chapterIconText}>{subjectIcon}</Text>
 									</View>
 									<View style={styles.chapterInfo}>

@@ -160,7 +160,7 @@ export default function AdminHomeScreen({ onLogout }: Props) {
 				onMenuPress={() => setMenuVisible(true)}
 			/>
 			<AdminSideMenu visible={menuVisible} onClose={() => setMenuVisible(false)} onLogout={onLogout} />
-			
+
 			{loading ? (
 				<View style={styles.loadingContainer}>
 					<ActivityIndicator size="large" color="#4E87FF" />
@@ -174,6 +174,7 @@ export default function AdminHomeScreen({ onLogout }: Props) {
 						<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
 					}
 				>
+
 					{/* Stats Grid */}
 					<View style={styles.statsGrid}>
 						<StatCard
@@ -292,6 +293,7 @@ const styles = StyleSheet.create({
 		flex: 1,
 		backgroundColor: '#F0F7FF',
 	},
+
 	scrollView: {
 		flex: 1,
 	},

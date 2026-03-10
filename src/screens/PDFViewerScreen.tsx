@@ -467,7 +467,7 @@ const styles = StyleSheet.create({
 	},
 	zoomControls: {
 		position: 'absolute',
-		right: 20,
+		left: 20,
 		bottom: 100,
 		backgroundColor: 'rgba(78, 135, 255, 0.95)',
 		borderRadius: 12,

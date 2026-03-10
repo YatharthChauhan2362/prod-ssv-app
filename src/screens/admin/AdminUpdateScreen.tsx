@@ -106,7 +106,7 @@ export default function AdminUpdateScreen({ onLogout }: Props) {
 	const fetchWithTimeout = async (url: string, options: RequestInit, timeout = 10000): Promise<Response> => {
 		const controller = new AbortController();
 		const timeoutId = setTimeout(() => controller.abort(), timeout);
-		
+
 		try {
 			const response = await fetch(url, {
 				...options,
@@ -125,7 +125,7 @@ export default function AdminUpdateScreen({ onLogout }: Props) {
 
 	const loadAllContent = async (skipBackgroundRefresh = false) => {
 		if (loading && !skipBackgroundRefresh) return;
-		
+
 		setLoading(true);
 		setRefreshing(true);
 		try {
@@ -176,7 +176,7 @@ export default function AdminUpdateScreen({ onLogout }: Props) {
 
 			const courseResults = await Promise.all(coursePromises);
 			courseResults.forEach(items => contentItems.push(...items));
-			
+
 			// Update state with courses first so user sees progress
 			setAllContent([...contentItems]);
 			console.log(`Loaded ${contentItems.length} courses`);
@@ -259,7 +259,7 @@ export default function AdminUpdateScreen({ onLogout }: Props) {
 
 			const videoResults = await Promise.all(videoPromises);
 			videoResults.forEach(items => contentItems.push(...items));
-			
+
 			// Update state with courses + videos
 			setAllContent([...contentItems]);
 			console.log(`Loaded ${contentItems.length} items (courses + videos)`);
@@ -614,7 +614,13 @@ export default function AdminUpdateScreen({ onLogout }: Props) {
 
 			{/* Filters */}
 			<View style={styles.filtersContainer}>
-				<ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filtersScroll}>
+				<ScrollView
+					horizontal
+					showsHorizontalScrollIndicator={false}
+					style={styles.filtersScroll}
+					keyboardShouldPersistTaps="handled"
+					nestedScrollEnabled
+				>
 					{/* Type Filter */}
 					<View style={styles.filterGroup}>
 						<Text style={styles.filterLabel}>Type:</Text>
@@ -626,6 +632,9 @@ export default function AdminUpdateScreen({ onLogout }: Props) {
 									contentType === type && styles.filterChipActive,
 								]}
 								onPress={() => setContentType(type as ContentType)}
+								activeOpacity={0.7}
+								delayPressIn={0}
+								hitSlop={{ top: 10, bottom: 10, left: 4, right: 4 }}
 							>
 								<Text
 									style={[
@@ -648,6 +657,9 @@ export default function AdminUpdateScreen({ onLogout }: Props) {
 								!selectedSubject && styles.filterChipActive,
 							]}
 							onPress={() => setSelectedSubject('')}
+							activeOpacity={0.7}
+							delayPressIn={0}
+							hitSlop={{ top: 10, bottom: 10, left: 4, right: 4 }}
 						>
 							<Text
 								style={[
@@ -666,6 +678,9 @@ export default function AdminUpdateScreen({ onLogout }: Props) {
 									selectedSubject === subject && styles.filterChipActive,
 								]}
 								onPress={() => setSelectedSubject(subject)}
+								activeOpacity={0.7}
+								delayPressIn={0}
+								hitSlop={{ top: 10, bottom: 10, left: 4, right: 4 }}
 							>
 								<Text
 									style={[
@@ -688,6 +703,9 @@ export default function AdminUpdateScreen({ onLogout }: Props) {
 								!selectedStandard && styles.filterChipActive,
 							]}
 							onPress={() => setSelectedStandard('')}
+							activeOpacity={0.7}
+							delayPressIn={0}
+							hitSlop={{ top: 10, bottom: 10, left: 4, right: 4 }}
 						>
 							<Text
 								style={[
@@ -706,6 +724,9 @@ export default function AdminUpdateScreen({ onLogout }: Props) {
 									selectedStandard === standard && styles.filterChipActive,
 								]}
 								onPress={() => setSelectedStandard(standard)}
+								activeOpacity={0.7}
+								delayPressIn={0}
+								hitSlop={{ top: 10, bottom: 10, left: 4, right: 4 }}
 							>
 								<Text
 									style={[
@@ -720,6 +741,7 @@ export default function AdminUpdateScreen({ onLogout }: Props) {
 					</View>
 				</ScrollView>
 			</View>
+
 
 			{/* Content List */}
 			{loading && !refreshing ? (
@@ -768,8 +790,8 @@ export default function AdminUpdateScreen({ onLogout }: Props) {
 												{item.type === 'course'
 													? item.courseName
 													: item.type === 'video'
-													? item.videoName
-													: item.pdfName}
+														? item.videoName
+														: item.pdfName}
 											</Text>
 											<View style={styles.contentItemMeta}>
 												<Text style={styles.contentItemMetaText}>

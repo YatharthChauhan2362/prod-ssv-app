@@ -21,6 +21,7 @@ import { WebView } from 'react-native-webview';
 import { fetchCoursesGrouped, fetchCourses, type Course, type CourseGroup } from '../services/courseService';
 import { createPaymentOrder, verifyPayment, hasUserPaidForCourse } from '../services/paymentService';
 import ModernLoading from '../components/ModernLoading';
+import { useSubject } from '../context/SubjectContext';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const { width } = Dimensions.get('window');
@@ -34,10 +35,10 @@ const TEXT_SECONDARY = '#6B7280';
 
 const SUBJECT_FILTERS = ['All', 'Physics', 'Chemistry', 'Mathematics'];
 
-const subjectColorsMap: Record<string, { bg: string; accent: string }> = {
-	Physics: { bg: '#FEE2E2', accent: '#EF4444' },
-	Chemistry: { bg: '#DCFCE7', accent: '#10B981' },
-	Mathematics: { bg: '#E0E7FF', accent: '#4F46E5' }
+const subjectColorsMap: Record<string, { bg: string; accent: string; border: string }> = {
+	Physics: { bg: '#FEF2F2', accent: '#EF4444', border: '#FCA5A5' },
+	Chemistry: { bg: '#E8F9FD', accent: '#00B4D8', border: '#90E0EF' },
+	Mathematics: { bg: '#F5F3FF', accent: '#8B5CF6', border: '#C4B5FD' }
 };
 
 export default function CourseScreen() {
@@ -47,6 +48,7 @@ export default function CourseScreen() {
 	const routeParams = (route.params as any) || {};
 	const initialSubject = routeParams.subjectFilter || SUBJECT_FILTERS[0];
 	const [selectedSubject, setSelectedSubject] = useState(initialSubject);
+	const { setActiveSubject } = useSubject();
 	const [courseGroups, setCourseGroups] = useState<CourseGroup[]>([]);
 	const [allCourses, setAllCourses] = useState<Course[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -58,6 +60,11 @@ export default function CourseScreen() {
 	const [showPaymentWebView, setShowPaymentWebView] = useState(false);
 	const [paymentUrl, setPaymentUrl] = useState<string | null>(null);
 	const [currentPaymentCourse, setCurrentPaymentCourse] = useState<Course | null>(null);
+
+	// Sync local selectedSubject with global activeSubject
+	useEffect(() => {
+		setActiveSubject(selectedSubject);
+	}, [selectedSubject, setActiveSubject]);
 	const [currentPaymentOrder, setCurrentPaymentOrder] = useState<any>(null);
 	const [showMenu, setShowMenu] = useState(false);
 	const [menuAnimation] = useState(new Animated.Value(-menuWidth));
@@ -105,7 +112,7 @@ export default function CourseScreen() {
 				setHasFreeAccess(userData.hasFreeAccess === true);
 				setUserStudentId(userData.studentId || null);
 				setUserProfile(userData);
-				
+
 				// Load paid courses if user doesn't have free access
 				if (!userData.hasFreeAccess && userData.studentId) {
 					loadPaidCourses(userData.studentId);
@@ -316,17 +323,17 @@ export default function CourseScreen() {
 						console.log('📚 Loading courses from APIs...');
 						const courses = await fetchCourses(userStandard);
 						console.log(`✅ Loaded ${courses.length} courses`);
-						
+
 						// Sort by latest first (by updatedAt or createdAt)
 						const sortedCourses = courses.sort((a, b) => {
 							const aTime = new Date(a.updatedAt || a.createdAt || 0).getTime();
 							const bTime = new Date(b.updatedAt || b.createdAt || 0).getTime();
 							return bTime - aTime; // Descending order (newest first)
 						});
-						
+
 						// Cache the fresh data
 						await AsyncStorage.setItem(cacheKey, JSON.stringify(sortedCourses));
-						
+
 						// Update UI with fresh data
 						setAllCourses(sortedCourses || []);
 					} catch (error) {
@@ -354,26 +361,26 @@ export default function CourseScreen() {
 
 	// Group courses by subject only (no concept grouping)
 	const coursesBySubject = useMemo(() => {
-		const filtered = selectedSubject === 'All' 
-			? allCourses 
+		const filtered = selectedSubject === 'All'
+			? allCourses
 			: allCourses.filter(course => course.subject === selectedSubject);
-		
+
 		// Sort by latest first (by updatedAt or createdAt)
 		const sorted = filtered.sort((a, b) => {
 			const aTime = new Date(a.updatedAt || a.createdAt || 0).getTime();
 			const bTime = new Date(b.updatedAt || b.createdAt || 0).getTime();
 			return bTime - aTime; // Descending order (newest first)
 		});
-		
+
 		// Group by subject
 		const grouped: Record<string, Course[]> = {};
 		sorted.forEach(course => {
 			if (!grouped[course.subject]) {
 				grouped[course.subject] = [];
 			}
-			grouped[course.subject].push(course);
+			grouped[course.subject]!.push(course);
 		});
-		
+
 		return grouped;
 	}, [allCourses, selectedSubject]);
 
@@ -416,13 +423,13 @@ export default function CourseScreen() {
 			const courseIdentifier = `${course.subject}-${course.courseName || course.chapterName}`;
 			return paidCourses.has(courseIdentifier) || paidCourses.has(course.id);
 		}
-		
+
 		// Course not expired - check free access
 		if (hasFreeAccess) return true;
-		
+
 		// Free courses (price = 0) are accessible to all
 		if (!course.price || course.price === 0) return true;
-		
+
 		// Check if user has paid for this course
 		// Course purchase unlocks full course - use courseName as identifier
 		const courseIdentifier = `${course.subject}-${course.courseName || course.chapterName}`;
@@ -431,15 +438,15 @@ export default function CourseScreen() {
 
 	const getCourseIdentifier = (course: Course): string => {
 		// Use courseName for full course access (unlocks all chapters, concepts, videos, PDFs)
-		return course.courseName 
-			? `${course.subject}-${course.courseName}` 
+		return course.courseName
+			? `${course.subject}-${course.courseName}`
 			: `${course.subject}-${course.chapterName}-${course.concept}`;
 	};
 
 	const handlePaymentWebViewMessage = (event: any) => {
 		try {
 			const message = JSON.parse(event.nativeEvent.data);
-			
+
 			if (message.type === 'payment-success') {
 				// Payment successful
 				if (currentPaymentCourse && message.data) {
@@ -525,7 +532,7 @@ export default function CourseScreen() {
 		try {
 			// Create a unique course identifier for payment
 			const courseIdentifier = getCourseIdentifier(course);
-			
+
 			// Create payment order
 			const order = await createPaymentOrder(
 				userStudentId,
@@ -536,11 +543,11 @@ export default function CourseScreen() {
 			// Store payment details for WebView
 			setCurrentPaymentCourse(course);
 			setCurrentPaymentOrder(order);
-			
+
 			// Create HTML content with Razorpay checkout
 			const keyId = order.keyId || process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_Rar6iSvzWDhXUr';
 			const amount = Math.round(order.amount * 100); // Convert to paise
-			
+
 			const htmlContent = `
 				<!DOCTYPE html>
 				<html>
@@ -593,7 +600,7 @@ export default function CourseScreen() {
 				</body>
 				</html>
 			`;
-			
+
 			setPaymentUrl(htmlContent);
 			setShowPaymentWebView(true);
 		} catch (error: any) {
@@ -608,7 +615,12 @@ export default function CourseScreen() {
 	return (
 		<View style={styles.container}>
 			{/* Header */}
-			<View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+			<View style={[styles.header, {
+				paddingTop: insets.top + 12,
+				backgroundColor: selectedSubject !== 'All'
+					? (subjectColorsMap[selectedSubject]?.accent || PRIMARY_BLUE)
+					: PRIMARY_BLUE
+			}]}>
 				<TouchableOpacity
 					style={styles.menuButton}
 					onPress={toggleMenu}
@@ -743,6 +755,7 @@ export default function CourseScreen() {
 											}}
 											activeOpacity={0.7}
 											delayPressIn={0}
+											hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
 										>
 											<Text style={[
 												styles.sideMenuItemText,
@@ -750,10 +763,10 @@ export default function CourseScreen() {
 											]}>
 												{item.title}
 											</Text>
-											<Ionicons 
-												name="chevron-forward" 
-												size={20} 
-												color={isActive ? PRIMARY_BLUE : TEXT_SECONDARY} 
+											<Ionicons
+												name="chevron-forward"
+												size={20}
+												color={isActive ? PRIMARY_BLUE : TEXT_SECONDARY}
 											/>
 										</TouchableOpacity>
 									);
@@ -769,6 +782,7 @@ export default function CourseScreen() {
 								onPress={handleLogout}
 								activeOpacity={0.7}
 								delayPressIn={0}
+								hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
 							>
 								<Text style={styles.sideMenuLogoutText}>Logout</Text>
 							</TouchableOpacity>
@@ -785,35 +799,42 @@ export default function CourseScreen() {
 				}
 			>
 				{/* Subject Filters */}
-					<ScrollView
-						horizontal
-						showsHorizontalScrollIndicator={false}
-						contentContainerStyle={styles.subjectFilters}
-					>
-						{SUBJECT_FILTERS.map((subject) => {
-							const isActive = selectedSubject === subject;
-							return (
-								<TouchableOpacity
-									key={subject}
+				<ScrollView
+					horizontal
+					showsHorizontalScrollIndicator={false}
+					contentContainerStyle={styles.subjectFilters}
+				>
+					{SUBJECT_FILTERS.map((subject) => {
+						const isActive = selectedSubject === subject;
+						const isAll = subject === 'All';
+						const colors = subjectColorsMap[subject] || { bg: '#FFFFFF', accent: '#2563EB', border: '#DBEAFE' };
+						return (
+							<TouchableOpacity
+								key={subject}
+								style={[
+									styles.filterChip,
+									!isAll && { borderColor: colors.border, backgroundColor: colors.bg },
+									isActive && { backgroundColor: isAll ? '#2563EB' : colors.accent, borderColor: isAll ? '#2563EB' : colors.accent }
+								]}
+								onPress={() => {
+									setSelectedSubject(subject);
+									setActiveSubject(subject);
+								}}
+								activeOpacity={0.7}
+							>
+								<Text
 									style={[
-										styles.filterChip,
-										isActive && styles.filterChipActive
+										styles.filterChipText,
+										!isAll && { color: colors.accent },
+										isActive && styles.filterChipTextActive
 									]}
-									onPress={() => setSelectedSubject(subject)}
-									activeOpacity={0.7}
 								>
-									<Text
-										style={[
-											styles.filterChipText,
-											isActive && styles.filterChipTextActive
-										]}
-									>
-										{subject}
-									</Text>
-								</TouchableOpacity>
-							);
-						})}
-					</ScrollView>
+									{subject}
+								</Text>
+							</TouchableOpacity>
+						);
+					})}
+				</ScrollView>
 
 				{/* Course List - Direct Chapters by Subject */}
 				<View style={styles.courseList}>
@@ -834,16 +855,23 @@ export default function CourseScreen() {
 						Object.keys(coursesBySubject).map((subject) => {
 							const subjectColors = subjectColorsMap[subject] || {
 								bg: '#F3F4F6',
-								accent: '#6B7280'
+								accent: '#6B7280',
+								border: '#E5E7EB'
 							};
-							const courses = coursesBySubject[subject];
-							
+							const courses = coursesBySubject[subject] || [];
+
 							return (
 								<View key={subject} style={styles.subjectSection}>
 									{/* Chapters List - Full Display with Thumbnail, Name, and View Course Button */}
 									<View style={styles.chaptersContainer}>
 										{courses.map((course) => (
-											<View key={course.id} style={styles.chapterCardFull}>
+											<View
+												key={course.id}
+												style={[
+													styles.chapterCardFull,
+													{ borderColor: subjectColors.border, shadowColor: subjectColors.accent }
+												]}
+											>
 												{/* Full Thumbnail in 16:9 aspect ratio - Clickable */}
 												<TouchableOpacity
 													activeOpacity={0.9}
@@ -863,17 +891,17 @@ export default function CourseScreen() {
 														}}
 													/>
 												</TouchableOpacity>
-												
+
 												{/* Chapter Name */}
 												<Text style={styles.chapterNameFull} numberOfLines={2}>
 													{course.chapterName || course.title}
 												</Text>
-												
+
 												{/* Subject Name */}
-												<Text style={[styles.subjectNameFull, { color: '#4E87FF' }]}>
+												<Text style={[styles.subjectNameFull, { color: subjectColors.accent }]}>
 													{subject}
 												</Text>
-												
+
 												{/* Price Display (if not free access and course has price and not purchased) */}
 												{!hasFreeAccess && course.price > 0 && !canAccessCourse(course) && (
 													<View style={styles.priceContainer}>
@@ -881,12 +909,12 @@ export default function CourseScreen() {
 														<Text style={styles.priceAmount}>₹{course.price.toFixed(2)}</Text>
 													</View>
 												)}
-												
+
 												{/* View Course / Buy Button */}
 												<TouchableOpacity
 													style={[
-														styles.viewCourseButton, 
-														{ backgroundColor: '#4E87FF' }
+														styles.viewCourseButton,
+														{ backgroundColor: subjectColors.accent }
 													]}
 													onPress={() => handleCoursePress(course)}
 													activeOpacity={0.8}
@@ -903,7 +931,7 @@ export default function CourseScreen() {
 					)}
 				</View>
 			</ScrollView>
-			</View>
+		</View>
 	);
 }
 
@@ -1018,9 +1046,6 @@ const styles = StyleSheet.create({
 	},
 	sideMenuScroll: {
 		flex: 1,
-		contentContainerStyle: {
-			paddingBottom: 20,
-		},
 	},
 	menuBrandingSection: {
 		padding: 20,
@@ -1109,17 +1134,6 @@ const styles = StyleSheet.create({
 		paddingVertical: 12,
 		gap: 10
 	},
-	filterChipActive: {
-		backgroundColor: '#FFFFFF'
-	},
-	filterChipText: {
-		fontSize: 14,
-		fontWeight: '600',
-		color: '#2563EB'
-	},
-	filterChipTextActive: {
-		color: '#FFFFFF'
-	},
 	courseList: {
 		paddingHorizontal: 12,
 		paddingTop: 8
@@ -1176,6 +1190,14 @@ const styles = StyleSheet.create({
 	filterChipActive: {
 		backgroundColor: '#2563EB',
 		borderColor: '#2563EB'
+	},
+	filterChipText: {
+		fontSize: 14,
+		fontWeight: '600',
+		color: '#2563EB'
+	},
+	filterChipTextActive: {
+		color: '#FFFFFF'
 	},
 	emptyState: {
 		alignItems: 'center',

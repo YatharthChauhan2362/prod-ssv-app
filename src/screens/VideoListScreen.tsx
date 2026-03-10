@@ -23,13 +23,22 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const PRIMARY_BLUE = '#4E87FF';
 
+const getSubjectColor = (subject: string) => {
+	switch (subject) {
+		case 'Physics': return { bg: '#FEF2F2', border: '#FCA5A5', text: '#EF4444' };
+		case 'Chemistry': return { bg: '#E8F9FD', border: '#90E0EF', text: '#00B4D8' };
+		case 'Mathematics': return { bg: '#F5F3FF', border: '#C4B5FD', text: '#8B5CF6' };
+		default: return { bg: '#F0F7FF', border: 'rgba(78, 135, 255, 0.2)', text: '#4E87FF' };
+	}
+};
+
 export default function VideoListScreen() {
 	const navigation = useNavigation();
 	const route = useRoute();
 	const insets = useSafeAreaInsets();
 	const params = (route.params as any) || {};
 	const { chapterName, chapterNumber, subject, concept, course: parentCourse } = params;
-	
+
 	const [videos, setVideos] = useState<Course[]>([]);
 	const [pdfs, setPdfs] = useState<any[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -135,10 +144,10 @@ export default function VideoListScreen() {
 				(async () => {
 					try {
 						const data = await fetchVideosForChapterConcept(subject, chapterNumber, concept, userStandard);
-						
+
 						// Cache the fresh data
 						await AsyncStorage.setItem(cacheKey, JSON.stringify(data));
-						
+
 						setVideos(data);
 					} catch (error) {
 						console.error('Error loading videos:', error);
@@ -235,17 +244,17 @@ export default function VideoListScreen() {
 			const courseIdentifier = `${courseToCheck.subject}-${courseToCheck.courseName || courseToCheck.chapterName}`;
 			return paidCourses.has(courseIdentifier) || paidCourses.has(courseToCheck.id);
 		}
-		
+
 		// Course not expired - check free access
 		if (userProfile?.hasFreeAccess) return true;
-		
+
 		// Free courses (price = 0) are accessible to all
-		if (!videoCourse.price || videoCourse.price === 0) return true;
-		
+		if (!courseToCheck.price || courseToCheck.price === 0) return true;
+
 		// Check if user has paid for this course (synchronous check using cached paid courses)
 		// Course purchase unlocks full course - use courseName as identifier
 		const courseIdentifier = `${courseToCheck.subject}-${courseToCheck.courseName || courseToCheck.chapterName}`;
-		
+
 		// Check in paid courses set (instant check, no async call)
 		return paidCourses.has(courseIdentifier) || paidCourses.has(courseToCheck.id);
 	};
@@ -253,7 +262,7 @@ export default function VideoListScreen() {
 	const handleVideoPress = (course: Course) => {
 		// Check if user can access the video (synchronous, instant check)
 		const canAccess = canAccessVideo(course);
-		
+
 		if (!canAccess) {
 			// Show purchase modal immediately
 			const courseToShow = parentCourse || course;
@@ -262,12 +271,12 @@ export default function VideoListScreen() {
 				navigateToVideo(course);
 				return;
 			}
-			
+
 			setPurchaseCourse(courseToShow);
 			setShowPurchaseModal(true);
 			return;
 		}
-		
+
 		navigateToVideo(course);
 	};
 
@@ -284,10 +293,11 @@ export default function VideoListScreen() {
 	};
 
 	const handlePDFPress = (pdf: any) => {
-		// Check if PDF is paid (price > 0) and user doesn't have free access
-		const pdfPrice = pdf.price || 0;
+		// Check if PDF is paid (price > 0) and user doesn't have free access. Use parentCourse price if PDF price is missing.
+		const courseToCheck = parentCourse;
+		const pdfPrice = pdf.price || (courseToCheck && courseToCheck.price ? courseToCheck.price : 0);
 		const isPaid = pdfPrice > 0;
-		
+
 		// Check course access for paid PDFs
 		if (isPaid && !userProfile?.hasFreeAccess) {
 			// Check if user has paid for the course
@@ -295,7 +305,7 @@ export default function VideoListScreen() {
 			if (courseToCheck) {
 				const courseIdentifier = `${courseToCheck.subject}-${courseToCheck.courseName || courseToCheck.chapterName}`;
 				const hasAccess = paidCourses.has(courseIdentifier) || paidCourses.has(courseToCheck.id);
-				
+
 				if (!hasAccess) {
 					// Show purchase modal
 					setPurchaseCourse(courseToCheck);
@@ -312,7 +322,7 @@ export default function VideoListScreen() {
 				return;
 			}
 		}
-		
+
 		// PDF is free or user has access - allow viewing
 		// Navigate to Notes tab and then to PDFViewer
 		const rootNavigator = (navigation as any).getParent()?.getParent() || (navigation as any).getParent();
@@ -363,10 +373,10 @@ export default function VideoListScreen() {
 		// Store course for payment
 		setPurchaseCourse(course);
 		setProcessingPayment(course.id);
-		
+
 		// Close purchase modal and show payment WebView immediately
 		setShowPurchaseModal(false);
-		
+
 		// Create initial loading HTML (shows immediately)
 		const loadingHtml = `
 			<!DOCTYPE html>
@@ -416,7 +426,7 @@ export default function VideoListScreen() {
 			</body>
 			</html>
 		`;
-		
+
 		setPaymentUrl(loadingHtml);
 		setShowPaymentWebView(true);
 
@@ -424,10 +434,10 @@ export default function VideoListScreen() {
 			// Create payment order in background
 			// Use courseName for full course access (unlocks all chapters, concepts, videos, PDFs)
 			const courseToPay = parentCourse || course;
-			const courseIdentifier = courseToPay.courseName 
-				? `${courseToPay.subject}-${courseToPay.courseName}` 
+			const courseIdentifier = courseToPay.courseName
+				? `${courseToPay.subject}-${courseToPay.courseName}`
 				: `${course.subject}-${course.chapterName}-${course.concept}`;
-			
+
 			const order = await createPaymentOrder(
 				userProfile.studentId,
 				courseIdentifier,
@@ -436,11 +446,11 @@ export default function VideoListScreen() {
 
 			// Store payment details
 			setCurrentPaymentOrder(order);
-			
+
 			// Create HTML content with Razorpay checkout
 			const keyId = order.keyId || process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_Rar6iSvzWDhXUr';
 			const amount = Math.round(order.amount * 100); // Convert to paise
-			
+
 			const htmlContent = `
 				<!DOCTYPE html>
 				<html>
@@ -509,7 +519,7 @@ export default function VideoListScreen() {
 	const handlePaymentWebViewMessage = (event: any) => {
 		try {
 			const message = JSON.parse(event.nativeEvent.data);
-			
+
 			if (message.type === 'payment-success') {
 				// Payment successful
 				if (purchaseCourse && message.data) {
@@ -552,7 +562,7 @@ export default function VideoListScreen() {
 					// Cache updated paid courses
 					AsyncStorage.setItem('@paid_courses', JSON.stringify(Array.from(updatedPaid)));
 				}
-				
+
 				Alert.alert('Success', 'Payment successful! You can now access the course content.', [
 					{
 						text: 'OK',
@@ -576,11 +586,12 @@ export default function VideoListScreen() {
 	};
 
 	const WHITE = '#FFFFFF';
+	const colors = getSubjectColor(subject);
 
 	return (
 		<View style={styles.container}>
 			{/* Header */}
-			<View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+			<View style={[styles.header, { paddingTop: insets.top + 12, backgroundColor: colors.text }]}>
 				<TouchableOpacity
 					style={styles.backButton}
 					onPress={() => {
@@ -607,7 +618,7 @@ export default function VideoListScreen() {
 			>
 				{loading ? (
 					<View style={styles.loadingContainer}>
-						<ModernLoading size="large" color={PRIMARY_BLUE} />
+						<ModernLoading size="large" color={colors.text} />
 						<Text style={styles.loadingText}>Loading content...</Text>
 					</View>
 				) : videos.length === 0 && pdfs.length === 0 ? (
@@ -634,12 +645,12 @@ export default function VideoListScreen() {
 												{video.videoName || video.chapterName || video.title}
 											</Text>
 											<View style={styles.videoFooter}>
-												<View style={styles.subjectBadge}>
-													<Text style={styles.subjectText}>
+												<View style={[styles.subjectBadge, { backgroundColor: colors.bg }]}>
+													<Text style={[styles.subjectText, { color: colors.text }]}>
 														{subject}
 													</Text>
 												</View>
-												<Ionicons name="play-circle" size={24} color={PRIMARY_BLUE} />
+												<Ionicons name="play-circle" size={24} color={colors.text} />
 											</View>
 										</View>
 									</TouchableOpacity>
@@ -665,16 +676,16 @@ export default function VideoListScreen() {
 										>
 											{/* PDF Info */}
 											<View style={styles.pdfInfo}>
-												<View style={styles.pdfIconContainer}>
-													<Ionicons name="document-text" size={24} color={PRIMARY_BLUE} />
+												<View style={[styles.pdfIconContainer, { backgroundColor: colors.bg }]}>
+													<Ionicons name="document-text" size={24} color={colors.text} />
 												</View>
 												<View style={styles.pdfDetails}>
 													<Text style={styles.pdfTitle} numberOfLines={2}>
 														{pdf.pdfName || pdf.fileName || 'Document'}
 													</Text>
 													<View style={styles.pdfFooter}>
-														<View style={styles.subjectBadge}>
-															<Text style={styles.subjectText}>
+														<View style={[styles.subjectBadge, { backgroundColor: colors.bg }]}>
+															<Text style={[styles.subjectText, { color: colors.text }]}>
 																{subject}
 															</Text>
 														</View>
@@ -688,7 +699,7 @@ export default function VideoListScreen() {
 														{!isPaid && (
 															<Text style={styles.freeBadge}>Free</Text>
 														)}
-														<Ionicons name="document-text-outline" size={24} color={PRIMARY_BLUE} />
+														<Ionicons name="document-text-outline" size={24} color={colors.text} />
 													</View>
 												</View>
 											</View>
@@ -711,7 +722,7 @@ export default function VideoListScreen() {
 				<View style={styles.modalOverlay}>
 					<View style={styles.modalContent}>
 						<View style={styles.modalHeader}>
-							<Text style={styles.modalTitle}>Purchase Full Course</Text>
+							<Text style={styles.modalTitle}>Purchase to Unlock</Text>
 							<TouchableOpacity
 								onPress={() => setShowPurchaseModal(false)}
 								style={styles.modalCloseButton}
@@ -775,7 +786,7 @@ export default function VideoListScreen() {
 										) : (
 											<>
 												<Text style={styles.purchaseButtonText}>
-													Purchase for ₹{purchaseCourse.price.toFixed(2)}
+													Purchase to Unlock (₹{purchaseCourse.price.toFixed(2)})
 												</Text>
 												<Ionicons name="card" size={20} color="#FFFFFF" />
 											</>
@@ -1138,17 +1149,7 @@ const styles = StyleSheet.create({
 	webView: {
 		flex: 1,
 	},
-	loadingContainer: {
-		flex: 1,
-		justifyContent: 'center',
-		alignItems: 'center',
-		backgroundColor: '#FFFFFF',
-	},
-	loadingText: {
-		marginTop: 12,
-		fontSize: 14,
-		color: '#6B7280',
-	},
+
 	// PDF Card Styles
 	pdfCard: {
 		backgroundColor: 'rgba(255, 255, 255, 0.85)',

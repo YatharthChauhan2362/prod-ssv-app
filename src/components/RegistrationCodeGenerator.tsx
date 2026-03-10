@@ -20,6 +20,8 @@ interface RegistrationCode {
 	code: string;
 	expiry: string;
 	expiryDate?: string;
+	expiryDateTime?: string;
+	standard?: string;
 	createdBy: string;
 	used: boolean;
 	usedBy: string;
@@ -120,10 +122,10 @@ export default function RegistrationCodeGenerator({ embedded = false }: Props) {
 						if (data.success) {
 							// Codes are already sorted by newest first from backend
 							const freshCodes = data.codes || [];
-							
+
 							// Cache the fresh data
 							await AsyncStorage.setItem(cacheKey, JSON.stringify(freshCodes));
-							
+
 							// Update UI with fresh data
 							setCodes(freshCodes);
 						} else {
@@ -153,19 +155,19 @@ export default function RegistrationCodeGenerator({ embedded = false }: Props) {
 		const dateRegex = /^(\d{2})\/(\d{2})\/(\d{4})$/;
 		const match = dateStr.match(dateRegex);
 		if (!match) return false;
-		
-		const day = parseInt(match[1]);
-		const month = parseInt(match[2]);
-		const year = parseInt(match[3]);
-		
+
+		const day = parseInt(match[1]!);
+		const month = parseInt(match[2]!);
+		const year = parseInt(match[3]!);
+
 		if (day < 1 || day > 31 || month < 1 || month > 12 || year < 2024) {
 			return false;
 		}
-		
+
 		const date = new Date(year, month - 1, day);
 		const today = new Date();
 		today.setHours(0, 0, 0, 0);
-		
+
 		return date >= today;
 	};
 
@@ -215,12 +217,12 @@ export default function RegistrationCodeGenerator({ embedded = false }: Props) {
 		} else {
 			const hours = parseInt(expiryHours) || 0;
 			const minutes = parseInt(expiryMinutes) || 0;
-			
+
 			if (hours === 0 && minutes === 0) {
 				Alert.alert('Invalid Input', 'Please enter hours and/or minutes');
 				return;
 			}
-			
+
 			if (hours < 0 || minutes < 0 || minutes >= 60) {
 				Alert.alert('Invalid Input', 'Please enter valid hours (≥0) and minutes (0-59)');
 				return;
@@ -278,7 +280,7 @@ export default function RegistrationCodeGenerator({ embedded = false }: Props) {
 
 			// Add free access expiry date
 			requestBody.freeAccessExpiryDate = freeAccessExpiryDate.trim();
-			
+
 			// Add standard
 			requestBody.standard = standard.trim();
 
@@ -295,29 +297,31 @@ export default function RegistrationCodeGenerator({ embedded = false }: Props) {
 				setGeneratedCode(data.code);
 				// Copy to clipboard automatically
 				await Clipboard.setStringAsync(data.code);
-				const expiryDisplay = data.expiryDateTime 
+				const expiryDisplay = data.expiryDateTime
 					? data.expiryDateTime
 					: (data.expiry ? formatDateWithTime(data.expiry) : (data.expiryDate || 'N/A'));
-				const accessDurationText = data.accessDuration 
+				const accessDurationText = data.accessDuration
 					? `\nFree Access Duration: ${data.accessDuration}`
 					: '';
 				Alert.alert(
 					'Code Generated',
 					`Registration Code: ${data.code}\nCode Expires: ${expiryDisplay}${accessDurationText}\n\nNote: Users will get free access for the specified duration after registration. After that, they'll need to pay for courses.\n\nCode copied to clipboard!`,
 					[
-						{ text: 'OK', onPress: async () => {
-							setExpiryDate('');
-							setExpiryHours('');
-							setExpiryMinutes('');
-							setFreeAccessExpiryDate('');
-							setStandard('');
-							setSelectedDate(new Date());
-							setSelectedFreeAccessDate(new Date());
-							// Clear cache and reload codes list (force refresh)
-							const cacheKey = '@cached_registration_codes';
-							await AsyncStorage.removeItem(cacheKey);
-							loadCodes();
-						} },
+						{
+							text: 'OK', onPress: async () => {
+								setExpiryDate('');
+								setExpiryHours('');
+								setExpiryMinutes('');
+								setFreeAccessExpiryDate('');
+								setStandard('');
+								setSelectedDate(new Date());
+								setSelectedFreeAccessDate(new Date());
+								// Clear cache and reload codes list (force refresh)
+								const cacheKey = '@cached_registration_codes';
+								await AsyncStorage.removeItem(cacheKey);
+								loadCodes();
+							}
+						},
 					]
 				);
 			} else {
@@ -432,7 +436,7 @@ export default function RegistrationCodeGenerator({ embedded = false }: Props) {
 						<Ionicons name="information-circle-outline" size={20} color="#4E87FF" />
 					</TouchableOpacity>
 				</View>
-				
+
 				{/* Overlay to close dropdown when clicking outside */}
 				{showStandardDropdown && (
 					<TouchableOpacity
@@ -441,7 +445,7 @@ export default function RegistrationCodeGenerator({ embedded = false }: Props) {
 						onPress={() => setShowStandardDropdown(false)}
 					/>
 				)}
-				
+
 				{/* Expiry Type Dropdown */}
 				<View style={styles.dropdownContainer}>
 					<Text style={styles.dropdownLabel}>Type</Text>
@@ -591,12 +595,26 @@ export default function RegistrationCodeGenerator({ embedded = false }: Props) {
 				)}
 
 				{/* Standard Dropdown */}
-				<View style={[styles.inputGroup, showStandardDropdown && styles.inputGroupDropdownOpen]}>
+				<View style={styles.inputGroup}>
 					<Text style={styles.label}>Standard *</Text>
 					<TouchableOpacity
 						style={styles.dropdown}
 						onPress={() => {
-							setShowStandardDropdown(!showStandardDropdown);
+							Alert.alert(
+								'Select Standard',
+								'',
+								[
+									...STANDARDS.map((std) => ({
+										text: std,
+										onPress: () => {
+											setStandard(std);
+											setShowStandardDropdown(false);
+										}
+									})),
+									{ text: 'Cancel', style: 'cancel' },
+								],
+								{ cancelable: true }
+							);
 						}}
 						disabled={loading}
 						activeOpacity={0.7}
@@ -605,47 +623,11 @@ export default function RegistrationCodeGenerator({ embedded = false }: Props) {
 							{standard || 'Select Standard (11 or 12)'}
 						</Text>
 						<Ionicons
-							name={showStandardDropdown ? 'chevron-up' : 'chevron-down'}
+							name="chevron-down"
 							size={20}
 							color="#6B7280"
 						/>
 					</TouchableOpacity>
-					{showStandardDropdown && (
-						<View 
-							style={[styles.dropdownList, { pointerEvents: 'box-none' }]}
-							onStartShouldSetResponder={() => true}
-							onMoveShouldSetResponder={() => true}
-						>
-							<ScrollView 
-								style={styles.dropdownScrollView}
-								contentContainerStyle={styles.dropdownScrollContent}
-								nestedScrollEnabled={Platform.OS === 'android'}
-								showsVerticalScrollIndicator={true}
-								keyboardShouldPersistTaps="always"
-								bounces={Platform.OS === 'ios'}
-								onStartShouldSetResponder={() => true}
-								onMoveShouldSetResponder={() => true}
-								onStartShouldSetResponderCapture={() => true}
-								onMoveShouldSetResponderCapture={() => true}
-							>
-								{STANDARDS.map((std) => (
-									<TouchableOpacity
-										key={std}
-										style={styles.dropdownItem}
-										onPress={() => {
-											console.log('Standard selected:', std);
-											setStandard(std);
-											setShowStandardDropdown(false);
-										}}
-										activeOpacity={0.7}
-										delayPressIn={0}
-									>
-										<Text style={styles.dropdownItemText}>{std}</Text>
-									</TouchableOpacity>
-								))}
-							</ScrollView>
-						</View>
-					)}
 				</View>
 
 				<TouchableOpacity
@@ -717,7 +699,7 @@ export default function RegistrationCodeGenerator({ embedded = false }: Props) {
 			<View style={[styles.codesListContainer, { pointerEvents: showStandardDropdown ? 'none' : 'auto' }]}>
 				<View style={styles.listHeader}>
 					<Text style={styles.listTitle}>Recent</Text>
-					<TouchableOpacity onPress={loadCodes} disabled={loadingCodes}>
+					<TouchableOpacity onPress={() => loadCodes()} disabled={loadingCodes}>
 						<Ionicons name="refresh" size={20} color="#4E87FF" />
 					</TouchableOpacity>
 				</View>
@@ -740,10 +722,10 @@ export default function RegistrationCodeGenerator({ embedded = false }: Props) {
 											style={styles.copyButtonSmall}
 											onPress={() => copyToClipboard(codeItem.code)}
 										>
-											<Ionicons 
-												name="copy-outline" 
-												size={16} 
-												color="#4E87FF" 
+											<Ionicons
+												name="copy-outline"
+												size={16}
+												color="#4E87FF"
 											/>
 										</TouchableOpacity>
 									</View>
